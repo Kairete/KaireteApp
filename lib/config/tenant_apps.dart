@@ -53,13 +53,12 @@ class TenantApps {
     fallbackNewsfeedGroupId: 4,
   );
 
-  // Tenant Multisite ID must be supplied by ACP via --dart-define=TENANT_ID.
-  // The social group has id 3, which is not the same as tenant ID.
+  // Tenant Multisite 13 indicated for lagrandeitalia.net; verify in ACP.
   static const laGrandeItalia = TenantAppDefinition(
     slug: 'la_grande_italia',
     appName: 'La Grande Italia',
     mobileAppId: 'com.kairete.tenant.la_grande_italia',
-    defaultTenantId: 0,
+    defaultTenantId: 13,
     primary: Color(0xFF12243D), // blu notte
     accent: Color(0xFFC49A43), // oro
     appBarBorderBottom: Color(0xFF1D664B), // verde italiano
