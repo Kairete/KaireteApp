@@ -243,6 +243,22 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Validate child-app Firebase registration
+        if: env.APP_VARIANT == 'la_grande_italia'
+        run: |
+          python3 - <<'PY'
+          import json,sys
+          with open('android/app/google-services.json', encoding='utf-8') as f:
+              d=json.load(f)
+          names={c.get('client_info',{}).get('android_client_info',{}).get('package_name')
+                 for c in d.get('client',[])}
+          package='com.kairete.tenant.la_grande_italia'
+          if package not in names:
+              print('::error::Registra La Grande Italia in Firebase Android e aggiorna android/app/google-services.json')
+              sys.exit(1)
+          print('Firebase Android client verified for La Grande Italia')
+          PY
+
       - name: Build debug APK (arm64)
         run: |
           set -o pipefail
