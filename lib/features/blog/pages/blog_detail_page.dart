@@ -71,6 +71,9 @@ class _BlogDetailPageState extends State<BlogDetailPage> {
       final entry = await _service
           .fetchEntry(widget.entryId, recordView: !_viewRecorded)
           .timeout(const Duration(seconds: 25));
+      // Once the entry request succeeds, avoid counting again even if
+      // fetching comments fails or the page is refreshed.
+      _viewRecorded = true;
       final commentsPage = await _service.fetchComments(widget.entryId);
       if (!mounted) return;
       setState(() {
