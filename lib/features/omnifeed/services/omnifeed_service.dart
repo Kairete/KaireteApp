@@ -538,16 +538,16 @@ class OmnifeedService {
       throw primaryError;
     }
 
-    if (!_hasNestedComments(page)) {
+    // Enrich individual missing parents even when other comments already have
+    // a valid parent. The old all-or-nothing guard flattened mixed threads.
+    if (page.comments.any((c) => c.parentCommentId <= 0)) {
       page = await _enrichCommentsWithParentMap(
         itemId,
         page,
         profilePostId: profilePostId,
       );
     }
-    if (!_hasNestedComments(page)) {
-      page = _enrichCommentsFromQuotes(page);
-    }
+    page = _enrichCommentsFromQuotes(page);
     page = _enrichCommentsFromDepth(page);
 
     return page;
@@ -578,11 +578,14 @@ class OmnifeedService {
 
     return OmnifeedCommentsPage(
       comments: page.comments
-          .map(
-            (c) => c.withParentCommentId(
-              parentMap[c.commentId] ?? c.parentCommentId,
-            ),
-          )
+          .map((c) {
+            // Never overwrite a valid relationship from the primary API.
+            if (c.parentCommentId > 0) return c;
+            final parent = parentMap[c.commentId] ?? 0;
+            return parent > 0 && parent != c.commentId
+                ? c.withParentCommentId(parent)
+                : c;
+          })
           .toList(),
     );
   }

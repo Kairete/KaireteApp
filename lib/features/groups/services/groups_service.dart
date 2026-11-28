@@ -189,11 +189,18 @@ class GroupsService {
     if (comments.isEmpty) return comments;
     final ids = comments.map((c) => c.commentId).toList();
     final parents = comments.map((c) => c.parentCommentId).toList();
-    final messages = comments.map((c) => c.messagePlainText).toList();
-    final enriched = FeedCommentParent.enrichParentIds(
+    final messages = comments
+        .map((c) => c.messageRaw ?? c.messageParsed ?? c.messagePlainText)
+        .toList();
+    final quotedParents = FeedCommentParent.enrichParentIds(
       ids: ids,
       parentIds: parents,
       messages: messages,
+    );
+    final enriched = FeedCommentParent.inferParentsFromDepth(
+      ids: ids,
+      parentIds: quotedParents,
+      depths: comments.map((c) => c.depth).toList(),
     );
     final out = <GroupPostComment>[];
     for (var i = 0; i < comments.length; i++) {
@@ -228,6 +235,7 @@ class GroupsService {
     final body = <String, dynamic>{'message': message};
     if (parentCommentId > 0) {
       body['parent_comment_id'] = parentCommentId;
+      body['parent_group_post_comment_id'] = parentCommentId;
     }
     final json = await _api.post(
       '${ApiPaths.groupPosts}$groupPostId/comments/',
