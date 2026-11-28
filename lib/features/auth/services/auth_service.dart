@@ -23,7 +23,27 @@ class AuthService {
     final err = XenforoApi.firstErrorMessage(json);
     if (err != null) throw AuthException(err);
 
-    final account = UserAccount.fromApi(json);
+    // Fail explicitly if the endpoint returned an API error or an
+    // unexpected response. Do not persist invalid user sessions.
+    if (json['success'] == false) {
+      throw AuthException('Login rifiutato dal server (success=false).');
+    }
+    final UserAccount account;
+    try {
+      account = UserAccount.fromApi(json);
+    } on FormatException {
+      throw AuthException(
+        'Risposta login non valida: user_id mancante. '
+        'Verificare l\'endpoint api/auth e la chiave API sul server.',
+      );
+    } on TypeError {
+      throw AuthException(
+        'Formato della risposta login non previsto dall\'app.',
+      );
+    }
+    if (account.userId <= 0) {
+      throw AuthException('Login non riuscito: identificativo utente non valido.');
+    }
     await _persist(account);
     await _afterAuth(account);
     return account;
