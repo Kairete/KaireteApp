@@ -229,24 +229,33 @@ class _DateCategoryLine extends StatelessWidget {
     required this.dateLabel,
     this.categoryLabel,
     this.onCategoryTap,
+    this.metaTrailing,
   });
 
   final String dateLabel;
   final String? categoryLabel;
   final VoidCallback? onCategoryTap;
+  final Widget? metaTrailing;
 
   @override
   Widget build(BuildContext context) {
     final category = categoryLabel?.trim();
     if (category == null || category.isEmpty) {
-      return Text(
-        dateLabel,
-        style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: AppTheme.textSecondary,
-          height: 1.0,
-        ),
+      return Wrap(
+        spacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
+            dateLabel,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppTheme.textSecondary,
+              height: 1.0,
+            ),
+          ),
+          if (metaTrailing != null) metaTrailing!,
+        ],
       );
     }
 
@@ -284,6 +293,10 @@ class _DateCategoryLine extends StatelessWidget {
             ),
           ),
         ),
+        if (metaTrailing != null) ...[
+          const SizedBox(width: 4),
+          metaTrailing!,
+        ],
       ],
     );
   }
@@ -299,6 +312,7 @@ class FeedCardAuthorHeader extends StatelessWidget {
     this.followLabel,
     this.dateLabel,
     this.categoryLabel,
+    this.metaTrailing,
     this.onAuthorTap,
     this.onModuleTap,
     this.onFollowTap,
@@ -313,6 +327,7 @@ class FeedCardAuthorHeader extends StatelessWidget {
   final String? followLabel;
   final String? dateLabel;
   final String? categoryLabel;
+  final Widget? metaTrailing;
   final VoidCallback? onAuthorTap;
   final VoidCallback? onModuleTap;
   final VoidCallback? onFollowTap;
@@ -349,6 +364,7 @@ class FeedCardAuthorHeader extends StatelessWidget {
                   _DateCategoryLine(
                     dateLabel: dateLabel!,
                     categoryLabel: categoryLabel,
+                    metaTrailing: metaTrailing,
                     onCategoryTap: onCategoryTap,
                   ),
                 ],
