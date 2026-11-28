@@ -111,6 +111,8 @@ class AuthFlowController extends GetxController {
       _goAfterAuth(user);
     } on AuthException catch (e) {
       errorMessage.value = e.message;
+    } on MobileAuthApiException catch (e) {
+      errorMessage.value = e.message;
     } on DioException catch (e) {
       errorMessage.value = XenforoApi.connectionMessage(e);
     } catch (_) {
