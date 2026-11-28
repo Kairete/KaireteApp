@@ -151,13 +151,16 @@ class BlogService {
     return unique;
   }
 
-  Future<BlogEntry> fetchEntry(int blogEntryId) async {
+  Future<BlogEntry> fetchEntry(int blogEntryId, {bool recordView = false}) async {
     await AppApi.instance.applySession();
 
     // Query param works even when the path route is missing on the server.
     var json = await _api.get(
       ApiPaths.blogEntries,
-      query: {'blog_entry_id': blogEntryId},
+      query: {
+        'blog_entry_id': blogEntryId,
+        if (recordView) 'record_view': 1,
+      },
     );
     final fromQuery = json['blogEntry'];
     if (fromQuery is Map<String, dynamic>) {
@@ -169,7 +172,10 @@ class BlogService {
       }
     }
 
-    json = await _api.get('${ApiPaths.blogEntries}/$blogEntryId/');
+    json = await _api.get(
+      '${ApiPaths.blogEntries}/$blogEntryId/',
+      query: recordView ? {'record_view': 1} : null,
+    );
     _throwIfError(json);
 
     final direct = json['blogEntry'];

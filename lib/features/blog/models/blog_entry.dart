@@ -116,6 +116,7 @@ class BlogEntry {
     this.messageParsed,
     this.postDate,
     this.commentCount = 0,
+    this.viewCount,
     this.reactionScore = 0,
     this.canReact = true,
     this.canComment = false,
@@ -144,6 +145,7 @@ class BlogEntry {
   final String? messageParsed;
   final int? postDate;
   final int commentCount;
+  final int? viewCount;
   final int reactionScore;
   final bool canReact;
   final bool canComment;
@@ -244,6 +246,7 @@ class BlogEntry {
           cover?.attachDate ??
           (attachments.isNotEmpty ? attachments.first.attachDate : null),
       commentCount: json['comment_count'] as int? ?? 0,
+      viewCount: int.tryParse(json['view_count']?.toString() ?? ''),
       reactionScore: json['reaction_score'] as int? ?? 0,
       canReact: json['can_react'] as bool? ?? true,
       canComment: json['can_comment'] as bool? ?? false,
@@ -316,6 +319,7 @@ class BlogEntry {
       messageParsed: messageParsed,
       postDate: postDate,
       commentCount: commentCount,
+      viewCount: viewCount,
       reactionScore: reactionScore ?? this.reactionScore,
       canReact: canReact,
       canComment: canComment,

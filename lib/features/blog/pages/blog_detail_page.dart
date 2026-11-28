@@ -44,6 +44,7 @@ class _BlogDetailPageState extends State<BlogDetailPage> {
   List<BlogComment> _comments = const [];
   int _shareCount = 0;
   bool _loading = true;
+  bool _viewRecorded = false;
   bool _sending = false;
   int? _highlightCommentId;
   String? _error;
@@ -68,12 +69,16 @@ class _BlogDetailPageState extends State<BlogDetailPage> {
     });
     try {
       final entry = await _service
-          .fetchEntry(widget.entryId)
+          .fetchEntry(widget.entryId, recordView: !_viewRecorded)
           .timeout(const Duration(seconds: 25));
+      // Once the entry request succeeds, avoid counting again even if
+      // fetching comments fails or the page is refreshed.
+      _viewRecorded = true;
       final commentsPage = await _service.fetchComments(widget.entryId);
       if (!mounted) return;
       setState(() {
         _entry = entry;
+        _viewRecorded = true;
         _comments = commentsPage.comments;
         _loading = false;
       });
@@ -116,6 +121,7 @@ class _BlogDetailPageState extends State<BlogDetailPage> {
           messageParsed: entry.messageParsed,
           postDate: entry.postDate,
           commentCount: entry.commentCount,
+          viewCount: entry.viewCount,
           reactionScore: score < 0 ? 0 : score,
           canReact: entry.canReact,
           canComment: entry.canComment,
@@ -341,6 +347,39 @@ class _BlogDetailPageState extends State<BlogDetailPage> {
     return formatOmnifeedCardDate(entry.postDate);
   }
 
+  String _formatViewCount(int value) {
+    if (value >= 1000000) return '${value ~/ 1000000}M';
+    if (value >= 1000) return '${value ~/ 1000}K';
+    return '$value';
+  }
+
+  Widget _viewCountBadge(int count) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+      decoration: BoxDecoration(
+        border: Border.all(color: AppTheme.cardBorder, width: 0.8),
+        borderRadius: BorderRadius.circular(2),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.remove_red_eye_outlined,
+              size: 12, color: AppTheme.textSecondary),
+          const SizedBox(width: 2),
+          Text(
+            _formatViewCount(count),
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppTheme.textSecondary,
+              height: 1,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -387,6 +426,10 @@ class _BlogDetailPageState extends State<BlogDetailPage> {
                                         _entry!.author?.label,
                                     moduleLabel: _entry!.blog?.title,
                                     dateLabel: _blogMetaDateLine(_entry!),
+                                    categoryLabel: _entry!.category?.title,
+                                    metaTrailing: _entry!.viewCount == null
+                                        ? null
+                                        : _viewCountBadge(_entry!.viewCount!),
                                     onModuleTap: _openBlogFilter,
                                     trailing: _entry!.canEdit ||
                                             _entry!.canDelete ||
