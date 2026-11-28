@@ -22,6 +22,8 @@ class FeedCommentParent {
       'parent_comment_id',
       'parent_profile_post_comment_id',
       'parent_media_comment_id',
+      'parent_group_post_comment_id',
+      'parent_social_group_comment_id',
       'parent_id',
       'reply_to_comment_id',
       'reply_to_media_comment_id',
