@@ -53,7 +53,25 @@ class TenantApps {
     fallbackNewsfeedGroupId: 4,
   );
 
-  static const List<TenantAppDefinition> registry = [juveSocial];
+  // Tenant Multisite ID must be supplied by ACP via --dart-define=TENANT_ID.
+  // The social group has id 3, which is not the same as tenant ID.
+  static const laGrandeItalia = TenantAppDefinition(
+    slug: 'la_grande_italia',
+    appName: 'La Grande Italia',
+    mobileAppId: 'com.kairete.tenant.la_grande_italia',
+    defaultTenantId: 0,
+    primary: Color(0xFF12243D), // blu notte
+    accent: Color(0xFFC49A43), // oro
+    appBarBorderBottom: Color(0xFF1D664B), // verde italiano
+    logoAssetPath: '',
+    gradleFlavorName: 'laGrandeItalia',
+    fallbackNewsfeedGroupId: 3,
+  );
+
+  static const List<TenantAppDefinition> registry = [
+    juveSocial,
+    laGrandeItalia,
+  ];
 
   static TenantAppDefinition? bySlug(String slug) {
     for (final def in registry) {
