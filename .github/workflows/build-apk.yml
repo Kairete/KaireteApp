@@ -12,7 +12,7 @@ on:
           - la_grande_italia
         default: hub
       tenant_id:
-        description: ID tenant Multisite (0 = automatico: Juve 3, La Grande Italia 13)
+        description: "ID tenant Multisite (0 = automatico: Juve 3, La Grande Italia 13)"
         type: string
         default: "0"
       upload_ftp:
