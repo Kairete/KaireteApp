@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:kairete/features/groups/widgets/group_reaction_bar.dart';
 import 'package:get/get.dart';
 import 'package:kairete/core/api/xenforo_api.dart';
 import 'package:kairete/core/utils/app_toast.dart';
@@ -483,7 +484,14 @@ class _BlogDetailPageState extends State<BlogDetailPage> {
                                       ),
                                     ],
                                   ),
-                                  beforeFooter: null,
+                                  beforeFooter: _entry!.reactionScore > 0
+                                      ? GroupReactionBar(
+                                          total: _entry!.reactionScore,
+                                          contentType: 'ubs_blog_entry',
+                                          contentId: _entry!.blogEntryId,
+                                          visitorReactionId: _entry!.visitorReactionId,
+                                        )
+                                      : null,
                                   footer: FeedCardActionBar(
                                     commentCount: _entry!.commentCount,
                                     likeCount: _entry!.reactionScore,

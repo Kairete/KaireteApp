@@ -1,6 +1,7 @@
 import 'package:flutter_html/flutter_html.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:kairete/features/groups/widgets/group_reaction_bar.dart';
 import 'package:kairete/core/theme/app_theme.dart';
 import 'package:kairete/features/feed/widgets/feed_author_signature.dart';
 import 'package:kairete/features/feed/widgets/feed_card_widgets.dart';
@@ -140,10 +141,25 @@ class OmnifeedCard extends StatelessWidget {
           ),
         ),
       ),
-      beforeFooter: FeedAuthorSignature.maybe(
-        html: author?.signatureHtml,
-        plain: author?.signaturePlain,
-        show: author?.contentShowSignature ?? true,
+      beforeFooter: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (FeedAuthorSignature.maybe(
+            html: author?.signatureHtml,
+            plain: author?.signaturePlain,
+            show: author?.contentShowSignature ?? true,
+          ) case final signature?) signature,
+          if (item.reactionScore > 0 && (item.contentId ?? 0) > 0 &&
+              item.contentType != 'social_news_article')
+            GroupReactionBar(
+              total: item.reactionScore,
+              contentType: isGroupPost
+                  ? 'ksg_group_post'
+                  : (item.contentType ?? item.resolvedContentType),
+              contentId: item.contentId,
+              visitorReactionId: item.visitorReactionId,
+            ),
+        ],
       ),
       footer: FeedCardActionBar(
         commentCount: item.commentCount,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kairete/features/groups/widgets/group_reaction_bar.dart';
 import 'package:kairete/core/theme/app_theme.dart';
 import 'package:kairete/features/feed/widgets/feed_author_signature.dart';
 import 'package:kairete/features/feed/widgets/feed_card_widgets.dart';
@@ -98,10 +99,22 @@ class MediaFeedCard extends StatelessWidget {
           ),
         ),
       ),
-      beforeFooter: FeedAuthorSignature.maybe(
-        html: author?.signatureHtml,
-        plain: author?.signaturePlain,
-        show: author?.contentShowSignature ?? true,
+      beforeFooter: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (FeedAuthorSignature.maybe(
+            html: author?.signatureHtml,
+            plain: author?.signaturePlain,
+            show: author?.contentShowSignature ?? true,
+          ) case final signature?) signature,
+          if (item.reactionScore > 0)
+            GroupReactionBar(
+              total: item.reactionScore,
+              contentType: 'xfmg_media',
+              contentId: item.mediaId,
+              visitorReactionId: item.visitorReactionId,
+            ),
+        ],
       ),
       footer: FeedCardActionBar(
         commentCount: item.commentCount,
