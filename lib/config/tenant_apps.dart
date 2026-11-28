@@ -64,7 +64,7 @@ class TenantApps {
     appBarBorderBottom: Color(0xFF1D664B), // verde italiano
     logoAssetPath: '',
     gradleFlavorName: 'laGrandeItalia',
-    fallbackNewsfeedGroupId: 3,
+    // Gruppo/feed ricavati esclusivamente dalla mappatura live Multisite ACP.
   );
 
   static const List<TenantAppDefinition> registry = [
