@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kairete/features/groups/widgets/group_reaction_bar.dart';
 import 'package:get/get.dart';
 import 'package:kairete/core/theme/app_theme.dart';
 import 'package:kairete/features/feed/widgets/feed_author_signature.dart';
@@ -137,10 +138,22 @@ class _ThreadDetailPageState extends State<ThreadDetailPage> {
                             ),
                         ],
                       ),
-                      beforeFooter: FeedAuthorSignature.maybe(
-                        html: thread.author?.signatureHtml,
-                        plain: thread.author?.signaturePlain,
-                        show: thread.author?.contentShowSignature ?? true,
+                      beforeFooter: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (FeedAuthorSignature.maybe(
+                            html: thread.author?.signatureHtml,
+                            plain: thread.author?.signaturePlain,
+                            show: thread.author?.contentShowSignature ?? true,
+                          ) case final signature?) signature,
+                          if (thread.firstPostReactionScore > 0)
+                            GroupReactionBar(
+                              total: thread.firstPostReactionScore,
+                              contentType: (thread.firstPostId ?? 0) > 0 ? 'post' : 'thread',
+                              contentId: (thread.firstPostId ?? 0) > 0
+                                  ? thread.firstPostId : thread.threadId,
+                            ),
+                        ],
                       ),
                       footer: FeedCardActionBar(
                         commentCount: thread.commentCount,
