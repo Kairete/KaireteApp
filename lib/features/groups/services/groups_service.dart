@@ -235,6 +235,7 @@ class GroupsService {
     final body = <String, dynamic>{'message': message};
     if (parentCommentId > 0) {
       body['parent_comment_id'] = parentCommentId;
+      body['parent_group_post_comment_id'] = parentCommentId;
     }
     final json = await _api.post(
       '${ApiPaths.groupPosts}$groupPostId/comments/',
