@@ -12,9 +12,9 @@ on:
           - la_grande_italia
         default: hub
       tenant_id:
-        description: Tenant Multisite (child-app; per La Grande Italia inserire ID ACP)
+        description: ID tenant Multisite (0 = automatico: Juve 3, La Grande Italia 13)
         type: string
-        default: "3"
+        default: "0"
       upload_ftp:
         description: Carica APK sul server FTP
         type: boolean
@@ -127,6 +127,13 @@ jobs:
           DO_FTP="${{ matrix.cfg.do_ftp }}"
           CUSTOM_BASE="${{ matrix.cfg.apk_basename }}"
           FTP_DIR="${{ matrix.cfg.ftp_remote_dir }}"
+          if [ "$TENANT_ID" = "0" ] || [ -z "$TENANT_ID" ]; then
+            if [ "$VARIANT" = "la_grande_italia" ]; then
+              TENANT_ID="13"
+            elif [ "$VARIANT" = "juve_social" ]; then
+              TENANT_ID="3"
+            fi
+          fi
           echo "APP_VARIANT=$VARIANT" >> "$GITHUB_ENV"
           echo "TENANT_ID=$TENANT_ID" >> "$GITHUB_ENV"
           echo "DO_FTP=$DO_FTP" >> "$GITHUB_ENV"
