@@ -35,6 +35,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/branding/juve_social/
+    - assets/branding/la_grande_italia/
 
 # Compatibility: flutter_html 3.0.0 calls query_selector.matches,
 # which was removed from package:html 0.15.7.
