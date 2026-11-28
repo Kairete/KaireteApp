@@ -4,14 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       app_variant:
-        description: Variante app (hub = Kairete, juve_social = Juve Social)
+        description: Variante app (hub, juve_social, la_grande_italia)
         type: choice
         options:
           - hub
           - juve_social
+          - la_grande_italia
         default: hub
       tenant_id:
-        description: Tenant Multisite (solo juve_social)
+        description: Tenant Multisite (child-app; per La Grande Italia inserire ID ACP)
         type: string
         default: "3"
       upload_ftp:
@@ -142,6 +143,14 @@ jobs:
             echo "FLAVOR=juveSocial" >> "$GITHUB_ENV"
             DEFAULT_BASE="JuveSocial"
             echo "VERSION_FILE=JuveSocial-app-version.txt" >> "$GITHUB_ENV"
+          elif [ "$VARIANT" = "la_grande_italia" ]; then
+            if ! [[ "$TENANT_ID" =~ ^[1-9][0-9]*$ ]]; then
+              echo "::error::Inserire il tenant ID Multisite di La Grande Italia (non il group ID)."
+              exit 1
+            fi
+            echo "FLAVOR=laGrandeItalia" >> "$GITHUB_ENV"
+            DEFAULT_BASE="LaGrandeItalia"
+            echo "VERSION_FILE=LaGrandeItalia-app-version.txt" >> "$GITHUB_ENV"
           else
             echo "FLAVOR=hub" >> "$GITHUB_ENV"
             DEFAULT_BASE="Kairete"
@@ -168,6 +177,9 @@ jobs:
           if [ "$FLAVOR" = "juveSocial" ]; then
             ICON_ROOT="android/app/src/juveSocial/res"
             FALLBACK_ICON="assets/branding/juve_social/logo.png"
+          elif [ "$FLAVOR" = "laGrandeItalia" ]; then
+            ICON_ROOT="android/app/src/laGrandeItalia/res"
+            FALLBACK_ICON=""
           else
             ICON_ROOT="android/app/src/main/res"
             FALLBACK_ICON=""
@@ -237,7 +249,7 @@ jobs:
           DEFINES=(
             "--dart-define=APP_VARIANT=$APP_VARIANT"
           )
-          if [ "$APP_VARIANT" = "juve_social" ]; then
+          if [ "$APP_VARIANT" = "juve_social" ] || [ "$APP_VARIANT" = "la_grande_italia" ]; then
             DEFINES+=("--dart-define=TENANT_ID=$TENANT_ID")
           fi
           if [ -n "$APP_DISPLAY_NAME" ]; then
@@ -335,6 +347,26 @@ jobs:
 
             Richiede Multisite **1.9.170+** su kairete.it.
           make_latest: true
+          files: |
+            ${{ env.APK_BASENAME }}-debug.apk
+            ${{ env.APK_BASENAME }}-${{ env.BUILD_LABEL }}.apk
+            ${{ env.VERSION_FILE }}
+
+      - name: Publish GitHub Release (La Grande Italia)
+        if: env.APP_VARIANT == 'la_grande_italia'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: la-grande-italia-latest
+          name: La Grande Italia · ${{ env.BUILD_LABEL }} — ANDROID
+          body: |
+            ## La Grande Italia
+            Child-app del network sovranista.
+            - **Scarica:** `${{ env.APK_BASENAME }}-${{ env.BUILD_LABEL }}.apk`
+            - **Package:** `com.kairete.tenant.la_grande_italia`
+            - **Tenant ID:** ${{ env.TENANT_ID }} (Multisite)
+            - **Backend:** `https://kairete.net/`
+            - **Build:** ${{ env.BUILD_LABEL }} · ${{ env.BUILD_STAMP }}
+          make_latest: false
           files: |
             ${{ env.APK_BASENAME }}-debug.apk
             ${{ env.APK_BASENAME }}-${{ env.BUILD_LABEL }}.apk
