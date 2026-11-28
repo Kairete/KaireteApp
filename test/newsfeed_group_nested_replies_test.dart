@@ -23,7 +23,7 @@ void main() {
   test('Mixed feed comments retain parent relationships and infer missing ones', () {
     final comments = <OmnifeedComment>[
       OmnifeedComment(commentId: 21, messagePlainText: 'Root'),
-      OmnifeedComment(commentId: 22, parentCommentId: 21, messagePlainText: 'Reply'),
+      OmnifeedComment(commentId: 22, parentCommentId: 21, depth: 1, messagePlainText: 'Reply'),
       OmnifeedComment(commentId: 23, depth: 1, messagePlainText: 'Another reply'),
       OmnifeedComment(commentId: 24, messagePlainText: 'Root B'),
     ];
