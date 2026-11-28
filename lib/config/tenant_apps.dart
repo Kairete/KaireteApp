@@ -53,7 +53,24 @@ class TenantApps {
     fallbackNewsfeedGroupId: 4,
   );
 
-  static const List<TenantAppDefinition> registry = [juveSocial];
+  // Tenant Multisite 13 indicated for lagrandeitalia.net; verify in ACP.
+  static const laGrandeItalia = TenantAppDefinition(
+    slug: 'la_grande_italia',
+    appName: 'La Grande Italia',
+    mobileAppId: 'com.kairete.tenant.la_grande_italia',
+    defaultTenantId: 13,
+    primary: Color(0xFF12243D), // blu notte
+    accent: Color(0xFFC49A43), // oro
+    appBarBorderBottom: Color(0xFF1D664B), // verde italiano
+    logoAssetPath: 'assets/branding/la_grande_italia/logo.png',
+    gradleFlavorName: 'laGrandeItalia',
+    // Gruppo/feed ricavati esclusivamente dalla mappatura live Multisite ACP.
+  );
+
+  static const List<TenantAppDefinition> registry = [
+    juveSocial,
+    laGrandeItalia,
+  ];
 
   static TenantAppDefinition? bySlug(String slug) {
     for (final def in registry) {
