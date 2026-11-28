@@ -266,6 +266,9 @@ jobs:
           print('Firebase Android client verified for La Grande Italia')
           PY
 
+      - name: Verify media, newsfeed and group nested replies
+        run: flutter test test/media_nested_replies_test.dart test/newsfeed_group_nested_replies_test.dart
+
       - name: Build debug APK (arm64)
         run: |
           set -o pipefail
