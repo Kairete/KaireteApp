@@ -186,7 +186,7 @@ jobs:
             FALLBACK_ICON="assets/branding/juve_social/logo.png"
           elif [ "$FLAVOR" = "laGrandeItalia" ]; then
             ICON_ROOT="android/app/src/laGrandeItalia/res"
-            FALLBACK_ICON=""
+            FALLBACK_ICON="assets/branding/la_grande_italia/logo.png"
           else
             ICON_ROOT="android/app/src/main/res"
             FALLBACK_ICON=""
@@ -199,6 +199,11 @@ jobs:
             cp "$FALLBACK_ICON" "$TMP_ICON"
             ICON_SRC="$FALLBACK_ICON"
           else
+            if [ "$FLAVOR" = "laGrandeItalia" ]; then
+              echo "::error::Manca il logo La Grande Italia: aggiungi assets/branding/la_grande_italia/logo.png al repository o fornisci launcher_icon_url."
+              rm -f "$TMP_ICON"
+              exit 1
+            fi
             echo "Nessuna icona launcher da applicare"
             rm -f "$TMP_ICON"
             exit 0
