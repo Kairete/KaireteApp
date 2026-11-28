@@ -9,7 +9,10 @@ class XenforoApi {
     _dio.options.sendTimeout = const Duration(seconds: 20);
     _dio.options.validateStatus = (status) => status != null && status < 500;
     _dio.options.headers['Accept'] = 'application/json';
-    _dio.options.headers['XF-Api-Key'] = AppConfig.xenforoApiKey;
+    // Do not transmit an empty API key header.
+    if (AppConfig.xenforoApiKey.isNotEmpty) {
+      _dio.options.headers['XF-Api-Key'] = AppConfig.xenforoApiKey;
+    }
     _dio.options.headers['X-Kairete-App-Id'] = AppConfig.mobileAppId;
     _applyTenantHeader();
     _applyUserHeader();
@@ -159,6 +162,23 @@ class XenforoApi {
     if (data is Map<String, dynamic>) {
       final apiMsg = firstErrorMessage(data);
       if (apiMsg != null && apiMsg.isNotEmpty) return apiMsg;
+    }
+    final status = error.response?.statusCode;
+    if (status != null) {
+      final path = error.requestOptions.path;
+      // Show only the HTTP status and endpoint path, not query parameters,
+      // credentials or raw server bodies.
+      if (status == 401 || status == 403) {
+        return 'Autenticazione API rifiutata (HTTP $status, $path). '
+            'Verificare la configurazione del login XenForo.';
+      }
+      if (status == 404 || status == 405) {
+        return 'Endpoint API non disponibile (HTTP $status, $path).';
+      }
+      if (status >= 500) {
+        return 'Errore del server (HTTP $status, $path).';
+      }
+      return 'Risposta API non valida (HTTP $status, $path).';
     }
     switch (error.type) {
       case DioExceptionType.connectionTimeout:
