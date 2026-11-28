@@ -592,13 +592,14 @@ class MediaService {
       throw primaryError;
     }
 
+    // The response may contain both rooted and nested comments. Always
+    // enrich *missing* parent IDs individually: a single nested reply must
+    // not prevent other replies from being attached to their parents.
     var comments = page.comments;
-    if (!_hasNestedComments(comments)) {
+    if (comments.any((c) => c.parentCommentId <= 0)) {
       comments = await _applyParentMap(comments, mediaId);
     }
-    if (!_hasNestedComments(comments)) {
-      comments = _enrichCommentParentsFromQuotes(comments);
-    }
+    comments = _enrichCommentParentsFromQuotes(comments);
     comments = _enrichCommentParentsFromDepth(comments);
 
     return MediaCommentsPage(comments: comments);
@@ -735,11 +736,14 @@ class MediaService {
     if (parentMap.isEmpty) return comments;
 
     return comments
-        .map(
-          (c) => c.withParentCommentId(
-            parentMap[c.commentId] ?? c.parentCommentId,
-          ),
-        )
+        .map((c) {
+          // Preserve explicit parent relationships from the primary API.
+          if (c.parentCommentId > 0) return c;
+          final inferredParent = parentMap[c.commentId] ?? 0;
+          return inferredParent > 0 && inferredParent != c.commentId
+              ? c.withParentCommentId(inferredParent)
+              : c;
+        })
         .toList();
   }
 
