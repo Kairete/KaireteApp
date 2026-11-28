@@ -62,7 +62,7 @@ class TenantApps {
     primary: Color(0xFF12243D), // blu notte
     accent: Color(0xFFC49A43), // oro
     appBarBorderBottom: Color(0xFF1D664B), // verde italiano
-    logoAssetPath: '',
+    logoAssetPath: 'assets/branding/la_grande_italia/logo.png',
     gradleFlavorName: 'laGrandeItalia',
     // Gruppo/feed ricavati esclusivamente dalla mappatura live Multisite ACP.
   );
