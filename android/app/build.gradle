@@ -67,6 +67,11 @@ android {
             dimension "kairete"
             applicationId "com.kairete.tenant.juve_social"
         }
+        laGrandeItalia {
+            dimension "kairete"
+            applicationId "com.kairete.tenant.la_grande_italia"
+            resValue "string", "app_name", "La Grande Italia"
+        }
     }
 
     if (keystorePropertiesFile.exists() && keystoreProperties['storeFile']) {
