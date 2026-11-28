@@ -6,6 +6,9 @@ class GroupPostComment {
     required this.commentId,
     required this.groupPostId,
     required this.messagePlainText,
+    this.messageRaw,
+    this.messageParsed,
+    this.depth = 0,
     this.parentCommentId = 0,
     this.commentDate,
     this.reactionScore = 0,
@@ -17,6 +20,9 @@ class GroupPostComment {
   final int commentId;
   final int groupPostId;
   final String messagePlainText;
+  final String? messageRaw;
+  final String? messageParsed;
+  final int depth;
   final int parentCommentId;
   final int? commentDate;
   final int reactionScore;
@@ -28,7 +34,11 @@ class GroupPostComment {
     return GroupPostComment(
       commentId: json['comment_id'] as int? ?? 0,
       groupPostId: json['group_post_id'] as int? ?? 0,
-      messagePlainText: json['message_plain_text']?.toString() ?? '',
+      messagePlainText: json['message_plain_text']?.toString() ??
+          json['message']?.toString() ?? '',
+      messageRaw: json['message']?.toString(),
+      messageParsed: json['message_parsed']?.toString(),
+      depth: FeedCommentParent.readDepth(json),
       parentCommentId: FeedCommentParent.readParentId(json),
       commentDate: json['comment_date'] as int?,
       reactionScore: json['reaction_score'] as int? ?? 0,
@@ -45,6 +55,9 @@ class GroupPostComment {
       commentId: commentId,
       groupPostId: groupPostId,
       messagePlainText: messagePlainText,
+      messageRaw: messageRaw,
+      messageParsed: messageParsed,
+      depth: depth,
       parentCommentId: parentCommentId,
       commentDate: commentDate,
       reactionScore: reactionScore,
