@@ -56,6 +56,8 @@ class BlogVipLink {
     return Uri(scheme: 'https', host: uri.host, path: '/');
   }
 
+  static bool isTrustedNetworkUrl(Uri uri) => _networkUri(uri) != null;
+
   static Uri? _networkUri(Uri uri) {
     if (uri.scheme != 'https' || uri.userInfo.isNotEmpty || uri.hasPort) {
       return null;
