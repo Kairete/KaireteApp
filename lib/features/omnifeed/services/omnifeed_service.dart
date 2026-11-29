@@ -272,11 +272,16 @@ class OmnifeedService {
         page: page,
         feedFilter: feedFilter,
       ),
-      () => _loadTenantFeedFromClientMerge(page: page, feedFilter: feedFilter),
+      () => _loadTenantFeedFromClientMerge(
+        page: page,
+        feedFilter: feedFilter,
+        sort: sort,
+      ),
       if (TenantScope.groupId > 0)
         () => _loadTenantFeedFromGroupOnly(
           page: page,
           feedFilter: feedFilter,
+          sort: sort,
         ),
     ];
 
@@ -284,7 +289,14 @@ class OmnifeedService {
     for (final loader in loaders) {
       try {
         final feed = _filterTenantFeed(await loader());
-        if (feed.items.isEmpty) continue;
+        // A successful empty result for "Seguiti" is not a connection
+        // failure: the user may simply follow nobody in this tenant.
+        if (feed.items.isEmpty) {
+          if (feedFilter == 'following') {
+            return _resolvedFeed(const [], sort: sort);
+          }
+          continue;
+        }
         best = feed;
         // Se mancano i blog, non accettare subito: prova anche il merge client.
         final hasBlog = feed.items.any((i) => i.contentType == 'ubs_blog_entry');
@@ -369,17 +381,20 @@ class OmnifeedService {
   Future<OmnifeedFeed> _loadTenantFeedFromClientMerge({
     required int page,
     required String feedFilter,
+    required String sort,
   }) async {
     var items = await TenantFeedMergeService().buildCommunityItems(
       page: page,
       limit: 20,
       feedFilter: feedFilter,
+      sort: sort,
     );
     if (items.isEmpty) {
       throw OmnifeedException('Nessun contenuto mappato disponibile.');
     }
     items = await enrichFeedItemHeaders(items);
-    return _resolvedFeed(items);
+    items = await _ensureActivityDates(items, sort);
+    return _resolvedFeed(sortHubItems(items, sort), sort: sort);
   }
 
   Future<OmnifeedFeed> _loadTenantFeedFromMultisite(
@@ -432,6 +447,7 @@ class OmnifeedService {
   Future<OmnifeedFeed> _loadTenantFeedFromGroupOnly({
     required int page,
     required String feedFilter,
+    required String sort,
   }) async {
     if (feedFilter == 'following') {
       throw OmnifeedException('Filtro Seguiti non disponibile in fallback locale.');
@@ -458,7 +474,8 @@ class OmnifeedService {
           }),
         )
         .toList();
-    return _resolvedFeed(items);
+    final enriched = await _ensureActivityDates(items, sort);
+    return _resolvedFeed(sortHubItems(enriched, sort), sort: sort);
   }
 
   List<OmnifeedItem> _mergeFeedItems(

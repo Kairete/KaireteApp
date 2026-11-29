@@ -1,21 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:kairete/core/theme/app_theme.dart';
 
-/// Filtri feed tenant (gruppo sociale): Tutto / Seguiti.
+/// Barra compatta per la newsfeed del gruppo sociale mappato al tenant.
+/// Le icone restano riconoscibili sui telefoni stretti; tooltip e semantics
+/// mantengono accessibili le etichette complete.
 class TenantFeedScopeFilters extends StatelessWidget {
   const TenantFeedScopeFilters({
     super.key,
     required this.selectedIndex,
     required this.onSelected,
+    required this.sortMode,
+    required this.onSortChanged,
   });
 
   final int selectedIndex;
   final ValueChanged<int> onSelected;
-
-  static const labels = ['Tutto', 'Seguiti'];
+  final String sortMode;
+  final ValueChanged<String> onSortChanged;
 
   @override
   Widget build(BuildContext context) {
+    final isLastComment =
+        sortMode == 'last_comment' || sortMode == 'last_activity';
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: Colors.white,
@@ -24,17 +30,66 @@ class TenantFeedScopeFilters extends StatelessWidget {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         child: Row(
           children: [
-            for (var i = 0; i < labels.length; i++) ...[
-              if (i > 0) const SizedBox(width: 8),
-              _ScopeTab(
-                label: labels[i],
-                isActive: selectedIndex == i,
-                onTap: () => onSelected(i),
+            _ScopeIconButton(
+              label: 'Tutto',
+              icon: Icons.view_stream_outlined,
+              active: selectedIndex == 0,
+              onTap: () => onSelected(0),
+            ),
+            const SizedBox(width: 6),
+            _ScopeIconButton(
+              label: 'Seguiti',
+              icon: Icons.people_alt_outlined,
+              active: selectedIndex == 1,
+              onTap: () => onSelected(1),
+            ),
+            const Spacer(),
+            PopupMenuButton<String>(
+              tooltip: 'Ordina la newsfeed',
+              initialValue: isLastComment ? 'last_comment' : 'post_date',
+              onSelected: onSortChanged,
+              itemBuilder: (context) => [
+                CheckedPopupMenuItem<String>(
+                  value: 'last_comment',
+                  checked: isLastComment,
+                  child: const Text('Ultimo commento'),
+                ),
+                CheckedPopupMenuItem<String>(
+                  value: 'post_date',
+                  checked: !isLastComment,
+                  child: const Text('Data di apertura'),
+                ),
+              ],
+              child: Semantics(
+                button: true,
+                label: 'Ordinamento: ${isLastComment ? 'Ultimo commento' : 'Data di apertura'}',
+                child: Container(
+                  height: 36,
+                  padding: const EdgeInsets.symmetric(horizontal: 9),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: AppTheme.cardBorder),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.swap_vert, size: 18, color: AppTheme.primary),
+                      const SizedBox(width: 5),
+                      Text(
+                        isLastComment ? 'Ultimo commento' : 'Data di apertura',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, color: AppTheme.primary),
+                      ),
+                      const SizedBox(width: 2),
+                      const Icon(Icons.arrow_drop_down, size: 18, color: AppTheme.primary),
+                    ],
+                  ),
+                ),
               ),
-            ],
+            ),
           ],
         ),
       ),
@@ -42,40 +97,51 @@ class TenantFeedScopeFilters extends StatelessWidget {
   }
 }
 
-class _ScopeTab extends StatelessWidget {
-  const _ScopeTab({
+class _ScopeIconButton extends StatelessWidget {
+  const _ScopeIconButton({
     required this.label,
-    required this.isActive,
+    required this.icon,
+    required this.active,
     required this.onTap,
   });
 
   final String label;
-  final bool isActive;
+  final IconData icon;
+  final bool active;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: isActive ? AppTheme.primary.withValues(alpha: 0.12) : Colors.white,
-      borderRadius: BorderRadius.circular(4),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(4),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(4),
-            border: Border.all(
-              color: isActive ? AppTheme.primary : AppTheme.cardBorder,
-              width: isActive ? 2 : 1,
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
-              color: isActive ? AppTheme.primary : AppTheme.textSecondary,
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        label: label,
+        selected: active,
+        child: Material(
+          color: active
+              ? AppTheme.primary.withValues(alpha: 0.12)
+              : Colors.white,
+          borderRadius: BorderRadius.circular(6),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(6),
+            child: Container(
+              width: 38,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(
+                  color: active ? AppTheme.primary : AppTheme.cardBorder,
+                  width: active ? 2 : 1,
+                ),
+              ),
+              child: Icon(
+                icon,
+                color: active ? AppTheme.primary : AppTheme.textSecondary,
+                size: 20,
+              ),
             ),
           ),
         ),

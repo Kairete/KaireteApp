@@ -21,6 +21,7 @@ class TenantFeedMergeService {
     int page = 1,
     int limit = 20,
     String feedFilter = 'all',
+    String sort = 'post_date',
   }) async {
     if (feedFilter == 'following') {
       return [];
@@ -37,6 +38,7 @@ class TenantFeedMergeService {
       TenantScopeFilter.filterFeedItems(merged),
       page: page,
       limit: limit,
+      sort: sort,
     );
   }
 
@@ -354,10 +356,22 @@ class TenantFeedMergeService {
     List<OmnifeedItem> items, {
     required int page,
     required int limit,
+    String sort = 'post_date',
   }) {
     if (items.isEmpty) return items;
+    final byLastComment =
+        sort == 'last_comment' || sort == 'last_activity';
+    int timestamp(OmnifeedItem item) =>
+        byLastComment
+            ? (item.activityDate ?? item.itemDate ?? 0)
+            : (item.itemDate ?? 0);
     final sorted = List<OmnifeedItem>.from(items)
-      ..sort((a, b) => (b.itemDate ?? 0).compareTo(a.itemDate ?? 0));
+      ..sort((a, b) {
+        final result = timestamp(b).compareTo(timestamp(a));
+        return result != 0
+            ? result
+            : (b.itemDate ?? 0).compareTo(a.itemDate ?? 0);
+      });
     final offset = (page - 1) * limit;
     if (offset >= sorted.length) return [];
     final end = offset + limit;

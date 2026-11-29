@@ -10,6 +10,7 @@ import 'package:kairete/features/omnifeed/controllers/omnifeed_controller.dart';
 import 'package:kairete/features/omnifeed/models/omnifeed_item.dart';
 import 'package:kairete/features/omnifeed/widgets/omnifeed_feed_card_tile.dart';
 import 'package:kairete/features/omnifeed/widgets/omnifeed_content_filters.dart';
+import 'package:kairete/features/omnifeed/widgets/tenant_feed_scope_filters.dart';
 
 class OmnifeedPage extends StatelessWidget {
   const OmnifeedPage({super.key});
@@ -20,6 +21,15 @@ class OmnifeedPage extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (AppConfig.isTenantApp)
+          Obx(
+            () => TenantFeedScopeFilters(
+              selectedIndex: c.tenantFeedFilterIndex.value,
+              onSelected: c.setTenantFeedFilterIndex,
+              sortMode: c.sortMode.value,
+              onSortChanged: c.setSortMode,
+            ),
+          ),
         if (!AppConfig.isTenantApp)
           Obx(
             () => OmnifeedContentFilters(
