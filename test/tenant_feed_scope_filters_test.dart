@@ -44,10 +44,11 @@ void main() {
       ),
     );
 
-    expect(find.text('Data di apertura'), findsOneWidget);
-    await tester.tap(find.text('Data di apertura'));
+    expect(find.byTooltip('Ordina: Data di apertura'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.calendar_month_outlined));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Ultimo commento').last);
+    expect(find.text('Data di apertura'), findsOneWidget);
+    await tester.tap(find.text('Ultimo commento'));
     await tester.pumpAndSettle();
     expect(selectedSort, 'last_comment');
   });
