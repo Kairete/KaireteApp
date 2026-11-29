@@ -14,6 +14,7 @@ import 'package:kairete/features/blog/models/blog_entry.dart';
 import 'package:kairete/features/blog/pages/blog_compose_page.dart';
 import 'package:kairete/features/blog/pages/blog_list_page.dart';
 import 'package:kairete/features/blog/services/blog_service.dart';
+import 'package:kairete/features/blog/services/blog_vip_offers_service.dart';
 import 'package:kairete/features/blog/widgets/blog_entry_body.dart';
 import 'package:kairete/features/blog/utils/blog_vip_link.dart';
 import 'package:kairete/features/blog/widgets/blog_related_carousel.dart';
@@ -96,25 +97,100 @@ class _BlogDetailPageState extends State<BlogDetailPage> {
     }
   }
 
-  Future<void> _openVipOffer() async {
-    final entry = _entry;
-    if (entry == null) return;
-    final uri = BlogVipLink.resolve(entry);
-    if (uri == null) {
-      AppToast.error('Offerta VIP non disponibile: aggiorna le API Blog.');
-      return;
-    }
+  Future<void> _launchVipCheckout(Uri uri) async {
     try {
-      final opened = await launchUrl(
-        uri,
-        mode: LaunchMode.externalApplication,
-      );
-      if (!opened) {
-        AppToast.error('Impossibile aprire la pagina VIP.');
-      }
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened) AppToast.error('Impossibile aprire la pagina VIP.');
     } catch (_) {
       AppToast.error('Impossibile aprire la pagina VIP.');
     }
+  }
+
+  Future<void> _openVipOffer() async {
+    final entry = _entry;
+    if (entry == null) return;
+    // Always load from the server: editing ACP offerings never needs an APK.
+    BlogVipOffer? offer;
+    try {
+      offer = await BlogVipOffersService()
+          .fetchLive(entry)
+          .timeout(const Duration(seconds: 10));
+    } catch (_) {
+      // Backward compatible with Blog add-on versions before vip-offers API.
+    }
+    if (!mounted) return;
+    if (offer == null || offer.plans.isEmpty) {
+      final fallback = BlogVipLink.resolve(entry);
+      if (fallback != null) {
+        await _launchVipCheckout(fallback);
+      } else {
+        AppToast.error('Offerte VIP non disponibili per questo blog.');
+      }
+      return;
+    }
+    final live = offer;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.workspace_premium_outlined,
+                      color: AppTheme.brandPrimary),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(
+                    live.title.isEmpty ? 'Offerte VIP' : live.title,
+                    style: const TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.w700),
+                  )),
+                ],
+              ),
+              const SizedBox(height: 8),
+              const Text('Offerte aggiornate dal server XenForo.'),
+              const SizedBox(height: 10),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final plan in live.plans)
+                      Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.workspace_premium_outlined),
+                          title: Text(plan.title.isEmpty ? plan.key : plan.title),
+                          subtitle: Text(
+                            [
+                              plan.pricePhrase,
+                              if (plan.privilege.isNotEmpty) plan.privilege,
+                            ].where((text) => text.isNotEmpty).join(' · '),
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () {
+                            Navigator.of(sheetContext).pop();
+                            _launchVipCheckout(live.checkoutUrl);
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Il pagamento avviene sul sito. Le offerte e i permessi '
+                'vengono verificati da XenForo.',
+                style: TextStyle(fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _fail(String message) {
