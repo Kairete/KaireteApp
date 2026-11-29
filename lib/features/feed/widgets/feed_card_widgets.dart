@@ -772,27 +772,89 @@ class FeedCommentTile extends StatelessWidget {
     final bodyLineHeight = compactDense ? 1.3 : 1.35;
     final useHtml =
         message.trim().isEmpty && messageHtml?.trim().isNotEmpty == true;
+    final bodyStyle = TextStyle(
+      fontSize: bodyFontSize,
+      height: bodyLineHeight,
+      color: Colors.black,
+    );
+    final actions = _FeedCommentActions(
+      likeCount: likeCount,
+      commentCount: commentCount,
+      visitorReactionId: visitorReactionId,
+      showCommentButton: showCommentButton,
+      compact: compactPadding,
+      onLike: onLike,
+      onComment: onComment,
+    );
+    final hasActions = onLike != null || (showCommentButton && onComment != null);
+
+    // Like/Rispondi devono chiudere l'ULTIMA riga del commento a destra.
+    // Non usare Row(body, actions): quella disposizione mette le azioni in alto
+    // e riduce la larghezza del testo su tutte le righe.
     final body = useHtml
-        ? Html(
-            data: messageHtml!,
-            style: {
-              'body': Style(
-                margin: Margins.zero,
-                padding: HtmlPaddings.zero,
-                fontSize: FontSize(bodyFontSize),
-                lineHeight: LineHeight(bodyLineHeight),
-                color: Colors.black,
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Html(
+                data: messageHtml!,
+                style: {
+                  'body': Style(
+                    margin: Margins.zero,
+                    padding: HtmlPaddings.zero,
+                    fontSize: FontSize(bodyFontSize),
+                    lineHeight: LineHeight(bodyLineHeight),
+                    color: Colors.black,
+                  ),
+                  'p': Style(margin: Margins.zero, padding: HtmlPaddings.zero),
+                },
               ),
-              'p': Style(margin: Margins.zero, padding: HtmlPaddings.zero),
-            },
+              if (hasActions) Align(alignment: Alignment.bottomRight, child: actions),
+            ],
           )
-        : Text(
-            message,
-            style: TextStyle(
-              fontSize: bodyFontSize,
-              height: bodyLineHeight,
-              color: Colors.black,
-            ),
+        : LayoutBuilder(
+            builder: (context, constraints) {
+              if (!hasActions || !constraints.maxWidth.isFinite) {
+                return Text(message, style: bodyStyle);
+              }
+              // Una larghezza riservata stabile evita che il pulsante Rispondi
+              // finisca sulla riga superiore con testi lunghi o display stretti.
+              final actionWidth = compactPadding ? 118.0 : 132.0;
+              final width = constraints.maxWidth;
+              final reservedWidth = actionWidth.clamp(0.0, width);
+              final painter = TextPainter(
+                text: TextSpan(text: message, style: bodyStyle),
+                textDirection: Directionality.of(context),
+                textScaler: MediaQuery.textScalerOf(context),
+                maxLines: null,
+              )..layout(maxWidth: width);
+              final metrics = painter.computeLineMetrics();
+              final lastLineWidth = metrics.isEmpty ? 0.0 : metrics.last.width;
+              painter.dispose();
+              final fitsLastLine =
+                  lastLineWidth + reservedWidth + 2 <= width;
+              final padding = fitsLastLine
+                  ? (width - lastLineWidth - reservedWidth - 1).clamp(0.0, width)
+                  : (width - reservedWidth).clamp(0.0, width);
+              return Text.rich(
+                TextSpan(
+                  style: bodyStyle,
+                  children: [
+                    TextSpan(text: message),
+                    if (!fitsLastLine) const TextSpan(text: '\\n'),
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: SizedBox(
+                        width: padding + reservedWidth,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: actions,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
           );
 
     final avatarGap = compactDense ? 6.0 : 8.0;
@@ -817,22 +879,7 @@ class FeedCommentTile extends StatelessWidget {
                 fontSize: compactDense ? 13 : 14,
               ),
               SizedBox(height: compactDense ? 1 : 2),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: body),
-                  SizedBox(width: compactDense ? 4 : 6),
-                  _FeedCommentActions(
-                    likeCount: likeCount,
-                    commentCount: commentCount,
-                    visitorReactionId: visitorReactionId,
-                    showCommentButton: showCommentButton,
-                    compact: compactPadding,
-                    onLike: onLike,
-                    onComment: onComment,
-                  ),
-                ],
-              ),
+              body,
             ],
           ),
         ),
