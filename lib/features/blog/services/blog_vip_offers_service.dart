@@ -12,6 +12,7 @@ class BlogVipPlan {
     required this.privilege,
     required this.readPosts,
     required this.recurring,
+    this.checkoutUrl,
   });
   final String key;
   final String title;
@@ -19,6 +20,8 @@ class BlogVipPlan {
   final String privilege;
   final bool readPosts;
   final bool recurring;
+  /// Checkout belonging to this specific offer, not necessarily the domain.
+  final Uri? checkoutUrl;
 
   factory BlogVipPlan.fromJson(Map<String, dynamic> json) {
     return BlogVipPlan(
@@ -28,6 +31,7 @@ class BlogVipPlan {
       privilege: json['privilege']?.toString() ?? '',
       readPosts: json['read_posts'] == true || json['read_posts'] == 1,
       recurring: json['recurring'] == true || json['recurring'] == 1,
+      checkoutUrl: BlogVipLink.parseTrustedUrl(json['checkout_url']?.toString()),
     );
   }
 }
@@ -37,10 +41,12 @@ class BlogVipOffer {
     required this.title,
     required this.plans,
     required this.checkoutUrl,
+    this.vipScope = 'domain',
   });
   final String title;
   final List<BlogVipPlan> plans;
   final Uri checkoutUrl;
+  final String vipScope;
 
   static BlogVipOffer? fromJson(Map<String, dynamic> json) {
     final plansRaw = json['plans'];
@@ -50,6 +56,7 @@ class BlogVipOffer {
         !BlogVipLink.isTrustedNetworkUrl(checkout)) return null;
     return BlogVipOffer(
       title: json['title']?.toString() ?? 'VIP',
+      vipScope: json['vip_scope']?.toString() ?? 'domain',
       plans: [
         for (final value in plansRaw)
           if (value is Map && (value['key']?.toString().isNotEmpty ?? false))
