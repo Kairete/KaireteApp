@@ -19,7 +19,12 @@ class BlogVipLink {
         return _networkUri(parsed);
       }
       if (parsed != null && url.startsWith('/') && !url.startsWith('//')) {
-        final base = articleOrigin ?? _defaultOrigin();
+        // The domain-wide VIP offer is keyed by the mapped hostname.
+        // For La Grande Italia always use its tenant host, even when an
+        // article API returns a hub URL.
+        final base = AppConfig.tenantId == 13 && parsed.path == '/blog-vip/'
+            ? _defaultOrigin()
+            : (articleOrigin ?? _defaultOrigin());
         final target = base.resolveUri(parsed);
         // Only the designated XenForo VIP/checkout landing paths.
         if (_vipPath(target.path)) return target;
@@ -48,7 +53,7 @@ class BlogVipLink {
 
   static Uri? _networkOrigin(Uri? uri) {
     if (uri == null || _networkUri(uri) == null) return null;
-    return uri.replace(path: '/', query: null, fragment: null);
+    return Uri(scheme: 'https', host: uri.host, path: '/');
   }
 
   static Uri? _networkUri(Uri uri) {
