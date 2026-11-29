@@ -840,7 +840,7 @@ class FeedCommentTile extends StatelessWidget {
                   style: bodyStyle,
                   children: [
                     TextSpan(text: message),
-                    if (!fitsLastLine) const TextSpan(text: '\\n'),
+                    if (!fitsLastLine) const TextSpan(text: '\n'),
                     WidgetSpan(
                       alignment: PlaceholderAlignment.middle,
                       child: SizedBox(
