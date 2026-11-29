@@ -47,45 +47,52 @@ class TenantFeedScopeFilters extends StatelessWidget {
               onTap: () => onSelected(1),
             ),
             const Spacer(),
-            PopupMenuButton<String>(
-              tooltip: 'Ordina la newsfeed',
-              initialValue: isLastComment ? 'last_comment' : 'post_date',
-              onSelected: onSortChanged,
-              itemBuilder: (context) => [
-                CheckedPopupMenuItem<String>(
-                  value: 'last_comment',
-                  checked: isLastComment,
-                  child: const Text('Ultimo commento'),
-                ),
-                CheckedPopupMenuItem<String>(
-                  value: 'post_date',
-                  checked: !isLastComment,
-                  child: const Text('Data di apertura'),
-                ),
-              ],
-              child: Semantics(
-                button: true,
-                label: 'Ordinamento: ${isLastComment ? 'Ultimo commento' : 'Data di apertura'}',
-                child: Container(
-                  height: 36,
-                  padding: const EdgeInsets.symmetric(horizontal: 9),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: AppTheme.cardBorder),
-                    borderRadius: BorderRadius.circular(6),
+            Tooltip(
+              message: 'Ordina: ${isLastComment ? 'Ultimo commento' : 'Data di apertura'}',
+              child: PopupMenuButton<String>(
+                tooltip: 'Ordina la newsfeed',
+                initialValue: isLastComment ? 'last_comment' : 'post_date',
+                onSelected: onSortChanged,
+                itemBuilder: (context) => [
+                  CheckedPopupMenuItem<String>(
+                    value: 'last_comment',
+                    checked: isLastComment,
+                    child: const Text('Ultimo commento'),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.swap_vert, size: 18, color: AppTheme.primary),
-                      const SizedBox(width: 5),
-                      Text(
-                        isLastComment ? 'Ultimo commento' : 'Data di apertura',
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12, color: AppTheme.primary),
-                      ),
-                      const SizedBox(width: 2),
-                      const Icon(Icons.arrow_drop_down, size: 18, color: AppTheme.primary),
-                    ],
+                  CheckedPopupMenuItem<String>(
+                    value: 'post_date',
+                    checked: !isLastComment,
+                    child: const Text('Data di apertura'),
+                  ),
+                ],
+                child: Semantics(
+                  button: true,
+                  label: 'Ordinamento: ${isLastComment ? 'Ultimo commento' : 'Data di apertura'}',
+                  child: Container(
+                    height: 36,
+                    width: 56,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: AppTheme.cardBorder),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          isLastComment
+                              ? Icons.forum_outlined
+                              : Icons.calendar_month_outlined,
+                          size: 19,
+                          color: AppTheme.primary,
+                        ),
+                        const Icon(
+                          Icons.arrow_drop_down,
+                          size: 18,
+                          color: AppTheme.primary,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
