@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:kairete/core/theme/app_theme.dart';
 import 'package:kairete/features/groups/widgets/group_reaction_bar.dart';
 import 'package:kairete/features/blog/models/blog_entry.dart';
 import 'package:kairete/features/feed/widgets/feed_author_signature.dart';
@@ -122,15 +123,15 @@ class BlogFeedCard extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: const [
-                      Icon(Icons.lock_outline, size: 15, color: Color(0xFF176249)),
-                      SizedBox(width: 4),
+                    children: [
+                      Icon(Icons.lock_outline, size: 15, color: AppTheme.primary),
+                      const SizedBox(width: 4),
                       Text(
                         'Articolo VIP · anteprima',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF176249),
+                          color: AppTheme.primary,
                         ),
                       ),
                     ],
