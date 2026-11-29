@@ -234,8 +234,12 @@ class OmnifeedController extends GetxController with AppWidgetsListMixin {
     required String requestedMode,
   }) {
     final serverSort = feed.sort;
-    if (serverSort != null && serverSort.isNotEmpty) {
-      // last_activity (API) ↔ last_comment (ACP/UI)
+    // Sul tenant il selettore Tutto/Seguiti e il sort sono scelti dall'utente.
+    // Un fallback Multisite può restituire sort='post_date' anche se è stata
+    // richiesta l'ultima attività: non sovrascrivere la scelta visibile.
+    if (!AppConfig.isTenantApp &&
+        serverSort != null &&
+        serverSort.isNotEmpty) {
       sortMode.value = serverSort == 'last_activity' ? 'last_comment' : serverSort;
     }
     final serverMode = feed.mode;
