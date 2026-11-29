@@ -14,8 +14,13 @@ Future<void> main() async {
   await AppBranding.ensureFromPackage();
   AppTheme.applyBranding(AppBranding.current);
   AppApi.instance.xenforo.syncAppIdentity();
-  await Firebase.initializeApp();
-  await PushNotificationService.instance.initialize();
+  // Test APK for La Grande Italia: retain XenForo auth/data without
+  // registering a Firebase Android client or requesting push permissions.
+  const disableFirebase = bool.fromEnvironment('DISABLE_FIREBASE');
+  if (!disableFirebase) {
+    await Firebase.initializeApp();
+    await PushNotificationService.instance.initialize();
+  }
   AppPresenceService.instance.ensureObserverRegistered();
   AuthBinding().dependencies();
   runApp(const KaireteApp());

@@ -18,6 +18,9 @@ class PushNotificationService {
 
   static final PushNotificationService instance = PushNotificationService._();
 
+  // Must match the build-time flag used by main.dart and Android Gradle.
+  static const bool _firebaseDisabled = bool.fromEnvironment('DISABLE_FIREBASE');
+
   final PushTokenService _tokenService = PushTokenService();
   final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
@@ -35,7 +38,7 @@ class PushNotificationService {
   bool _listenersBound = false;
 
   Future<void> initialize() async {
-    if (_initialized) return;
+    if (_firebaseDisabled || _initialized) return;
 
     await _localNotifications.initialize(
       const InitializationSettings(
@@ -77,7 +80,7 @@ class PushNotificationService {
   }
 
   Future<void> register({required int userId}) async {
-    if (userId <= 0) return;
+    if (_firebaseDisabled || userId <= 0) return;
     await initialize();
     _bindListeners();
 
@@ -106,6 +109,7 @@ class PushNotificationService {
   }
 
   Future<void> unregister() async {
+    if (_firebaseDisabled) return;
     final userId = _registeredUserId ?? await AppApi.instance.sessionUserId;
     final token = _currentToken;
     if (userId != null && userId > 0 && token != null && token.isNotEmpty) {

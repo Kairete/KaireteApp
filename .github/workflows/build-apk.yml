@@ -15,6 +15,10 @@ on:
         description: "ID tenant Multisite (0 = automatico: Juve 3, La Grande Italia 13)"
         type: string
         default: "0"
+      skip_firebase:
+        description: Solo test Android La Grande Italia - non inizializzare Firebase/push
+        type: boolean
+        default: false
       upload_ftp:
         description: Carica APK sul server FTP
         type: boolean
@@ -87,6 +91,7 @@ jobs:
               --arg color_navbar "${{ inputs.color_navbar }}" \
               --arg color_appbar_border "${{ inputs.color_appbar_border }}" \
               --arg launcher_icon_url "${{ inputs.launcher_icon_url }}" \
+              --arg skip_firebase "${{ inputs.skip_firebase }}" \
               '[{
                 app_variant:$app_variant,
                 tenant_id:$tenant_id,
@@ -99,10 +104,16 @@ jobs:
                 color_header:$color_header,
                 color_navbar:$color_navbar,
                 color_appbar_border:$color_appbar_border,
-                launcher_icon_url:$launcher_icon_url
+                launcher_icon_url:$launcher_icon_url,
+                skip_firebase:$skip_firebase
               }]')
           else
-            MATRIX='[{"app_variant":"hub","tenant_id":"0","do_ftp":"false","apk_basename":"","ftp_remote_dir":"/public_html","app_display_name":"","color_primary":"","color_accent":"","color_header":"","color_navbar":"","color_appbar_border":"","launcher_icon_url":""}]'
+            MATRIX='[{"app_variant":"hub","tenant_id":"0","do_ftp":"false","apk_basename":"","ftp_remote_dir":"/public_html","app_display_name":"","color_primary":"","color_accent":"","color_header":"","color_navbar":"","color_appbar_border":"","launcher_icon_url":"","skip_firebase":"false"}]'
+            # A one-off dedicated test build can be requested by a commit title.
+            # Normal Kairete pushes keep building only the hub.
+            if [ "${{ contains(github.event.head_commit.message, '[lgi-test]') }}" = "true" ]; then
+              MATRIX='[{"app_variant":"hub","tenant_id":"0","do_ftp":"false","apk_basename":"","ftp_remote_dir":"/public_html","app_display_name":"","color_primary":"","color_accent":"","color_header":"","color_navbar":"","color_appbar_border":"","launcher_icon_url":"","skip_firebase":"false"},{"app_variant":"la_grande_italia","tenant_id":"13","do_ftp":"false","apk_basename":"LaGrandeItalia-Test","ftp_remote_dir":"/public_html","app_display_name":"","color_primary":"","color_accent":"","color_header":"","color_navbar":"","color_appbar_border":"","launcher_icon_url":"","skip_firebase":"true"}]'
+            fi
           fi
           echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
 
@@ -134,8 +145,14 @@ jobs:
               TENANT_ID="3"
             fi
           fi
+          SKIP_FIREBASE="${{ matrix.cfg.skip_firebase }}"
+          if [ "$SKIP_FIREBASE" = "true" ] && [ "$VARIANT" != "la_grande_italia" ]; then
+            echo "::error::Modalità senza Firebase consentita soltanto per test La Grande Italia."
+            exit 1
+          fi
           echo "APP_VARIANT=$VARIANT" >> "$GITHUB_ENV"
           echo "TENANT_ID=$TENANT_ID" >> "$GITHUB_ENV"
+          echo "SKIP_FIREBASE=$SKIP_FIREBASE" >> "$GITHUB_ENV"
           echo "DO_FTP=$DO_FTP" >> "$GITHUB_ENV"
           echo "APP_DISPLAY_NAME=${{ matrix.cfg.app_display_name }}" >> "$GITHUB_ENV"
           echo "COLOR_PRIMARY=${{ matrix.cfg.color_primary }}" >> "$GITHUB_ENV"
@@ -256,7 +273,7 @@ jobs:
         run: flutter pub get
 
       - name: Validate child-app Firebase registration
-        if: env.APP_VARIANT == 'la_grande_italia'
+        if: env.APP_VARIANT == 'la_grande_italia' && env.SKIP_FIREBASE != 'true'
         run: |
           python3 - <<'PY'
           import json,sys
@@ -301,6 +318,10 @@ jobs:
           if [ -n "$COLOR_APPBAR_BORDER" ]; then
             DEFINES+=("--dart-define=COLOR_APPBAR_BORDER=$COLOR_APPBAR_BORDER")
           fi
+          if [ "$SKIP_FIREBASE" = "true" ]; then
+            export ORG_GRADLE_PROJECT_skipFirebase=true
+            DEFINES+=("--dart-define=DISABLE_FIREBASE=true")
+          fi
           flutter build apk --debug --flavor "$FLAVOR" --target-platform android-arm64 \
             "${DEFINES[@]}" 2>&1 | tee build.log
 
@@ -327,7 +348,14 @@ jobs:
             echo "stamp=${BUILD_STAMP}"
             echo "variant=${APP_VARIANT}"
             echo "tenant_id=${TENANT_ID}"
-            echo "package=$([ "$APP_VARIANT" = "juve_social" ] && echo com.kairete.tenant.juve_social || echo com.kairete.app)"
+            if [ "$APP_VARIANT" = "juve_social" ]; then
+              echo "package=com.kairete.tenant.juve_social"
+            elif [ "$APP_VARIANT" = "la_grande_italia" ]; then
+              echo "package=com.kairete.tenant.la_grande_italia"
+            else
+              echo "package=com.kairete.app"
+            fi
+            echo "firebase_disabled=${SKIP_FIREBASE}"
             echo "sha=${{ github.sha }}"
             echo "size=${SIZE}"
             echo "built=${{ github.run_id }}"
@@ -384,7 +412,7 @@ jobs:
             ${{ env.VERSION_FILE }}
 
       - name: Publish GitHub Release (La Grande Italia)
-        if: env.APP_VARIANT == 'la_grande_italia'
+        if: env.APP_VARIANT == 'la_grande_italia' && env.SKIP_FIREBASE != 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: la-grande-italia-latest
@@ -397,6 +425,27 @@ jobs:
             - **Tenant ID:** ${{ env.TENANT_ID }} (Multisite)
             - **Backend:** `https://kairete.net/`
             - **Build:** ${{ env.BUILD_LABEL }} · ${{ env.BUILD_STAMP }}
+          make_latest: false
+          files: |
+            ${{ env.APK_BASENAME }}-debug.apk
+            ${{ env.APK_BASENAME }}-${{ env.BUILD_LABEL }}.apk
+            ${{ env.VERSION_FILE }}
+
+      - name: Publish GitHub Release (La Grande Italia test without Firebase)
+        if: env.APP_VARIANT == 'la_grande_italia' && env.SKIP_FIREBASE == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: la-grande-italia-test
+          name: La Grande Italia · TEST Android senza Firebase
+          body: |
+            ## La Grande Italia — APK DI PROVA
+            - **Scarica:** `${{ env.APK_BASENAME }}-${{ env.BUILD_LABEL }}.apk`
+            - **Package:** `com.kairete.tenant.la_grande_italia`
+            - **Tenant:** ${{ env.TENANT_ID }} (Multisite)
+            - **Login e dati:** backend XenForo centrale Kairete
+            - **Push Firebase:** volutamente disattivate nel test
+            - **Build:** ${{ env.BUILD_LABEL }} · ${{ env.BUILD_STAMP }}
+            Non destinata alla pubblicazione sugli store.
           make_latest: false
           files: |
             ${{ env.APK_BASENAME }}-debug.apk
