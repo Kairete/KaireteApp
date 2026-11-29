@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:kairete/core/theme/app_theme.dart';
 import 'package:kairete/features/groups/widgets/group_reaction_bar.dart';
 import 'package:kairete/features/blog/models/blog_entry.dart';
 import 'package:kairete/features/feed/widgets/feed_author_signature.dart';
@@ -116,6 +117,26 @@ class BlogFeedCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
+              ],
+              if (entry.isPaidContent && !entry.canViewFull) ...[
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.lock_outline, size: 15, color: AppTheme.primary),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Articolo VIP · anteprima',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
               Text(
                 entry.listPreviewBody,
