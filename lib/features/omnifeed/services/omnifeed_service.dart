@@ -289,7 +289,14 @@ class OmnifeedService {
     for (final loader in loaders) {
       try {
         final feed = _filterTenantFeed(await loader());
-        if (feed.items.isEmpty) continue;
+        // A successful empty result for "Seguiti" is not a connection
+        // failure: the user may simply follow nobody in this tenant.
+        if (feed.items.isEmpty) {
+          if (feedFilter == 'following') {
+            return _resolvedFeed(const [], sort: sort);
+          }
+          continue;
+        }
         best = feed;
         // Se mancano i blog, non accettare subito: prova anche il merge client.
         final hasBlog = feed.items.any((i) => i.contentType == 'ubs_blog_entry');
