@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 import 'package:kairete/features/groups/widgets/group_reaction_bar.dart';
 import 'package:get/get.dart';
@@ -14,6 +15,7 @@ import 'package:kairete/features/blog/pages/blog_compose_page.dart';
 import 'package:kairete/features/blog/pages/blog_list_page.dart';
 import 'package:kairete/features/blog/services/blog_service.dart';
 import 'package:kairete/features/blog/widgets/blog_entry_body.dart';
+import 'package:kairete/features/blog/utils/blog_vip_link.dart';
 import 'package:kairete/features/blog/widgets/blog_related_carousel.dart';
 import 'package:kairete/features/feed/utils/feed_comment_reply.dart';
 import 'package:kairete/features/feed/utils/feed_comment_tree.dart';
@@ -94,6 +96,27 @@ class _BlogDetailPageState extends State<BlogDetailPage> {
     }
   }
 
+  Future<void> _openVipOffer() async {
+    final entry = _entry;
+    if (entry == null) return;
+    final uri = BlogVipLink.resolve(entry);
+    if (uri == null) {
+      AppToast.error('Offerta VIP non disponibile: aggiorna le API Blog.');
+      return;
+    }
+    try {
+      final opened = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!opened) {
+        AppToast.error('Impossibile aprire la pagina VIP.');
+      }
+    } catch (_) {
+      AppToast.error('Impossibile aprire la pagina VIP.');
+    }
+  }
+
   void _fail(String message) {
     if (!mounted) return;
     setState(() {
@@ -137,6 +160,11 @@ class _BlogDetailPageState extends State<BlogDetailPage> {
           attachments: entry.attachments,
           viewUrl: entry.viewUrl,
           previewHasMore: entry.previewHasMore,
+      isPaidContent: entry.isPaidContent,
+      canViewFull: entry.canViewFull,
+      previewCtaLabel: entry.previewCtaLabel,
+      vipUrl: entry.vipUrl,
+      vipCostPhrase: entry.vipCostPhrase,
         );
       });
       AppToast.success(
@@ -468,7 +496,7 @@ class _BlogDetailPageState extends State<BlogDetailPage> {
                                           )
                                         : const FeedCardMenuButton(),
                                   ),
-                                  body: BlogEntryBody(entry: _entry!),
+                                  body: BlogEntryBody(entry: _entry!, onVipTap: _openVipOffer),
                                   afterBody: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
