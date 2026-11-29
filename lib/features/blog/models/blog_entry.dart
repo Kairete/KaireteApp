@@ -137,6 +137,8 @@ class BlogEntry {
     this.isPaidContent = false,
     this.canViewFull = true,
     this.previewCtaLabel,
+    this.vipUrl,
+    this.vipCostPhrase,
   });
 
   final int blogEntryId;
@@ -166,6 +168,9 @@ class BlogEntry {
   final bool isPaidContent;
   final bool canViewFull;
   final String? previewCtaLabel;
+  /// Link di acquisto/attivazione emesso dal backend XenForo.
+  final String? vipUrl;
+  final String? vipCostPhrase;
 
   String? get continueLabel {
     final cta = previewCtaLabel?.trim();
@@ -276,6 +281,8 @@ class BlogEntry {
           ? JsonParse.boolValue(json['can_view_full'])
           : true,
       previewCtaLabel: json['preview_cta_label']?.toString(),
+      vipUrl: json['vip_url']?.toString(),
+      vipCostPhrase: json['vip_cost_phrase']?.toString(),
     );
   }
 
@@ -340,6 +347,8 @@ class BlogEntry {
       isPaidContent: isPaidContent,
       canViewFull: canViewFull,
       previewCtaLabel: previewCtaLabel,
+      vipUrl: vipUrl,
+      vipCostPhrase: vipCostPhrase,
     );
   }
 }
