@@ -117,6 +117,26 @@ class BlogFeedCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
               ],
+              if (entry.isPaidContent && !entry.canViewFull) ...[
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: const [
+                      Icon(Icons.lock_outline, size: 15, color: Color(0xFF176249)),
+                      SizedBox(width: 4),
+                      Text(
+                        'Articolo VIP · anteprima',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF176249),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               Text(
                 entry.listPreviewBody,
                 style: const TextStyle(
