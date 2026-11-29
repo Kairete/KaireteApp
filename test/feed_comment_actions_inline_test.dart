@@ -28,8 +28,8 @@ void main() {
 
     expect(tester.takeException(), isNull);
     final reply = tester.getRect(find.text('Rispondi'));
-    final commentText = tester.getRect(find.textContaining('Questo commento'));
-    expect(reply.center.dy, greaterThan(commentText.top + 30));
+    final tile = tester.getRect(find.byType(FeedCommentTile));
+    expect(reply.center.dy, greaterThan(tile.top + 40));
     expect(reply.right, lessThanOrEqualTo(320));
   });
 
