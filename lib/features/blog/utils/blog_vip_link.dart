@@ -56,6 +56,12 @@ class BlogVipLink {
     return Uri(scheme: 'https', host: uri.host, path: '/');
   }
 
+  static Uri? parseTrustedUrl(String? value) {
+    if (value == null || value.trim().isEmpty) return null;
+    final uri = Uri.tryParse(value.trim());
+    return uri == null ? null : _networkUri(uri);
+  }
+
   static bool isTrustedNetworkUrl(Uri uri) => _networkUri(uri) != null;
 
   static Uri? _networkUri(Uri uri) {

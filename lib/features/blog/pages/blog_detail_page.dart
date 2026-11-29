@@ -173,7 +173,9 @@ class _BlogDetailPageState extends State<BlogDetailPage> {
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () {
                             Navigator.of(sheetContext).pop();
-                            _launchVipCheckout(live.checkoutUrl);
+                            _launchVipCheckout(
+                              plan.checkoutUrl ?? live.checkoutUrl,
+                            );
                           },
                         ),
                       ),

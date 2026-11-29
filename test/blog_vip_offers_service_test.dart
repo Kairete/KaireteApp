@@ -59,4 +59,31 @@ void main() {
     });
     expect(offer?.plans, isEmpty);
   });
+  test('Mixed scope shows separate checkout for personal and domain VIP', () {
+    final offer = BlogVipOffer.fromJson({
+      'vip_scope': 'both',
+      'title': 'Franco Marino',
+      'checkout_url': 'https://lagrandeitalia.net/blog-vip/',
+      'plans': [
+        {
+          'key': 'blog_month',
+          'title': 'VIP del blog · Mensile',
+          'price_phrase': '5,99 € / mese',
+          'checkout_url': 'https://lagrandeitalia.net/blog/franco-marino/vip/',
+        },
+        {
+          'key': 'year',
+          'title': 'VIP del dominio · Annuale',
+          'price_phrase': '59,90 € / anno',
+          'checkout_url': 'https://lagrandeitalia.net/blog-vip/',
+        },
+      ],
+    });
+    expect(offer?.vipScope, 'both');
+    expect(offer?.plans.length, 2);
+    expect(offer?.plans[0].checkoutUrl?.path,
+        '/blog/franco-marino/vip/');
+    expect(offer?.plans[1].checkoutUrl?.path, '/blog-vip/');
+  });
+
 }
