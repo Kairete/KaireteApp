@@ -18,10 +18,17 @@ void main() {
         .first);
     final text = rich.text.toPlainText();
     expect(text, 'Una anteprima originale.  Continua');
-    final span = rich.text as TextSpan;
-    final continueSpan = span.children!.last as TextSpan;
-    expect(continueSpan.text, '  Continua');
-    expect(continueSpan.recognizer, isA<TapGestureRecognizer>());
+    TextSpan? continueSpan;
+    rich.text.visitChildren((child) {
+      if (child is TextSpan &&
+          (child.text ?? '').contains('Continua') &&
+          child.recognizer != null) {
+        continueSpan = child;
+      }
+      return true;
+    });
+    expect(continueSpan?.text, '  Continua');
+    expect(continueSpan?.recognizer, isA<TapGestureRecognizer>());
   });
 
   testWidgets('Reaction thumb turns green and back to the default', (tester) async {
