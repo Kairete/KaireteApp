@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kairete/core/widgets/feed_reaction_icon.dart';
@@ -28,10 +29,13 @@ void main() {
       ).first,
     );
     expect(rich.text.toPlainText(), contains('Una breve anteprima'));
-    expect(find.text('  Continua'), findsOneWidget);
+    expect(rich.text.toPlainText(), 'Una breve anteprima  Continua');
     expect(find.byType(Divider), findsOneWidget);
     expect(find.text('#geopolitica'), findsOneWidget);
-    await tester.tap(find.text('  Continua'));
+    final span = rich.text as TextSpan;
+    final continueSpan = span.children!.last as TextSpan;
+    final recognizer = continueSpan.recognizer as TapGestureRecognizer;
+    recognizer.onTap!();
     expect(opened, true);
   });
 

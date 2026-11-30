@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_html/flutter_html.dart';
 import 'package:kairete/core/theme/app_theme.dart';
 import 'package:kairete/core/widgets/feed_reaction_icon.dart';
@@ -635,7 +636,7 @@ class FeedCardDetailLink extends StatelessWidget {
 
 /// Anteprima testuale dei blogpost: «Continua» segue l'ultima parola
 /// nella stessa sequenza di testo, prima della linea e delle keyword.
-class FeedCardBlogPreview extends StatelessWidget {
+class FeedCardBlogPreview extends StatefulWidget {
   const FeedCardBlogPreview({
     super.key,
     required this.text,
@@ -650,29 +651,39 @@ class FeedCardBlogPreview extends StatelessWidget {
   final String continueLabel;
 
   @override
+  State<FeedCardBlogPreview> createState() => _FeedCardBlogPreviewState();
+}
+
+class _FeedCardBlogPreviewState extends State<FeedCardBlogPreview> {
+  late final TapGestureRecognizer _continueTap = TapGestureRecognizer()
+    ..onTap = _onContinue;
+
+  void _onContinue() => widget.onContinue?.call();
+
+  @override
+  void dispose() {
+    _continueTap.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final body = text.trim();
-    if (body.isEmpty && !showContinue) return const SizedBox.shrink();
+    final body = widget.text.trim();
+    if (body.isEmpty && !widget.showContinue) return const SizedBox.shrink();
+
+    // TextSpan e non WidgetSpan: 'Continua' occupa lo spazio disponibile
+    // subito dopo l'ultima parola e non viene forzato su una riga separata.
     return Text.rich(
       TextSpan(
         children: [
           if (body.isNotEmpty) TextSpan(text: body),
-          if (showContinue)
-            WidgetSpan(
-              alignment: PlaceholderAlignment.baseline,
-              baseline: TextBaseline.alphabetic,
-              child: GestureDetector(
-                onTap: onContinue,
-                behavior: HitTestBehavior.opaque,
-                child: Text(
-                  '${body.isEmpty ? '' : '  '}$continueLabel',
-                  style: const TextStyle(
-                    fontSize: 15,
-                    height: 1.3,
-                    color: AppTheme.linkBlue,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
+          if (widget.showContinue)
+            TextSpan(
+              text: '${body.isEmpty ? '' : '  '}${widget.continueLabel}',
+              recognizer: _continueTap,
+              style: const TextStyle(
+                color: AppTheme.linkBlue,
+                fontWeight: FontWeight.w500,
               ),
             ),
         ],
@@ -704,7 +715,7 @@ class FeedCardBlogKeywords extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 5),
+        const SizedBox(height: 2),
         const Divider(height: 1, thickness: 1, color: AppTheme.cardBorder),
         FeedCardTagsRow(
           tags: tags,
