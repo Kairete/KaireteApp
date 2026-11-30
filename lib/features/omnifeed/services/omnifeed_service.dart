@@ -18,6 +18,7 @@ import 'package:kairete/features/omnifeed/models/omnifeed_comment.dart';
 import 'package:kairete/features/omnifeed/models/omnifeed_item.dart';
 import 'package:kairete/features/omnifeed/models/omnifeed_tab.dart';
 import 'package:kairete/features/omnifeed/utils/omnifeed_media_enrichment.dart';
+import 'package:kairete/features/omnifeed/utils/omnifeed_group_media_dedup.dart';
 
 class OmnifeedService {
   XenforoApi get _api => AppApi.instance.xenforo;
@@ -1148,7 +1149,9 @@ class OmnifeedService {
     String? omnifeedVersion,
   }) {
     return OmnifeedFeed(
-      items: items.map((item) => item.withResolvedItemId()).toList(),
+      items: (AppConfig.isTenantApp ? withoutMirroredGroupMedia(items) : items)
+          .map((item) => item.withResolvedItemId())
+          .toList(),
       currentPage: currentPage,
       lastPage: lastPage,
       total: total,
