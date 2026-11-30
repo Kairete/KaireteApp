@@ -172,9 +172,9 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
                 messagePlainText: p.messagePlainText,
                 postDate: p.postDate,
                 commentCount: p.commentCount,
-                reactionScore: (p.reactionScore + delta).clamp(0, 1 << 30),
+                reactionScore: (p.reactionScore + delta).clamp(0, 1 << 30).toInt(),
                 reactionCount: ((p.reactionCount ?? p.reactionScore) + delta)
-                    .clamp(0, 1 << 30),
+                    .clamp(0, 1 << 30).toInt(),
                 canReact: p.canReact,
                 canComment: p.canComment,
                 visitorReactionId: action == 'delete' ? 0 : reactionId,
