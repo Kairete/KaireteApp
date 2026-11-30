@@ -864,7 +864,7 @@ class FeedCommentTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bodyFontSize = compactDense ? 13.0 : 14.0;
-    final bodyLineHeight = compactDense ? 1.3 : 1.35;
+    final bodyLineHeight = 1.1;
     final useHtml =
         message.trim().isEmpty && messageHtml?.trim().isNotEmpty == true;
     final bodyStyle = TextStyle(
@@ -911,43 +911,35 @@ class FeedCommentTile extends StatelessWidget {
               if (!hasActions || !constraints.maxWidth.isFinite) {
                 return Text(message, style: bodyStyle);
               }
-              // Una larghezza riservata stabile evita che il pulsante Rispondi
-              // finisca sulla riga superiore con testi lunghi o display stretti.
-              final actionWidth = compactPadding ? 118.0 : 132.0;
               final width = constraints.maxWidth;
-              final reservedWidth = actionWidth.clamp(0.0, width);
+              final reservedWidth = (compactPadding ? 118.0 : 132.0)
+                  .clamp(0.0, width).toDouble();
               final painter = TextPainter(
                 text: TextSpan(text: message, style: bodyStyle),
                 textDirection: Directionality.of(context),
                 textScaler: MediaQuery.textScalerOf(context),
-                maxLines: null,
               )..layout(maxWidth: width);
               final metrics = painter.computeLineMetrics();
               final lastLineWidth = metrics.isEmpty ? 0.0 : metrics.last.width;
               painter.dispose();
-              final fitsLastLine =
-                  lastLineWidth + reservedWidth + 2 <= width;
-              final padding = fitsLastLine
-                  ? (width - lastLineWidth - reservedWidth - 1).clamp(0.0, width)
-                  : (width - reservedWidth).clamp(0.0, width);
-              return Text.rich(
-                TextSpan(
-                  style: bodyStyle,
+              if (lastLineWidth + reservedWidth + 4 > width) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    TextSpan(text: message),
-                    if (!fitsLastLine) const TextSpan(text: '\n'),
-                    WidgetSpan(
-                      alignment: PlaceholderAlignment.middle,
-                      child: SizedBox(
-                        width: padding + reservedWidth,
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: actions,
-                        ),
-                      ),
-                    ),
+                    Text(message, style: bodyStyle),
+                    Align(alignment: Alignment.centerRight, child: actions),
                   ],
-                ),
+                );
+              }
+              return Stack(
+                alignment: Alignment.bottomRight,
+                children: [
+                  SizedBox(
+                    width: width,
+                    child: Text(message, style: bodyStyle),
+                  ),
+                  actions,
+                ],
               );
             },
           );
@@ -973,7 +965,7 @@ class FeedCommentTile extends StatelessWidget {
                 onAuthorTap: onAuthorTap,
                 fontSize: compactDense ? 13 : 14,
               ),
-              SizedBox(height: compactDense ? 1 : 2),
+              const SizedBox(height: 1),
               body,
             ],
           ),
@@ -984,7 +976,7 @@ class FeedCommentTile extends StatelessWidget {
     if (compactPadding) return content;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      padding: const EdgeInsets.fromLTRB(12, 5, 12, 5),
       child: transparentBackground
           ? content
           : ColoredBox(color: Colors.white, child: content),
