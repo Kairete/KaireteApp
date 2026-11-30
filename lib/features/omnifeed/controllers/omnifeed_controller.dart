@@ -404,7 +404,8 @@ class OmnifeedController extends GetxController with AppWidgetsListMixin {
       AppToast.success(
         action == 'delete' ? 'Reazione rimossa.' : 'Reazione inviata.',
       );
-      await loadFeed();
+      // Non ricaricare tutta la newsfeed: l'item reagito viene aggiornato
+      // localmente, senza perdere scroll, commenti aperti o altri stati UI.
     } on OmnifeedException catch (e) {
       AppToast.error(AppToast.mapApiError(e.message));
     } on DioException catch (e) {
@@ -415,8 +416,11 @@ class OmnifeedController extends GetxController with AppWidgetsListMixin {
   void _bumpScore(int itemId, String action, int reactionId) {
     final index = items.indexWhere((entry) => entry.itemId == itemId);
     if (index < 0) return;
-    final delta = action == 'delete' ? -1 : 1;
     final current = items[index];
+    final hadReaction = (current.visitorReactionId ?? 0) > 0;
+    // Cambiare tipo di reazione NON incrementa il numero degli utenti.
+    final delta = action == 'delete' ? (hadReaction ? -1 : 0)
+        : (hadReaction ? 0 : 1);
     final next = current.reactionScore + delta;
     items[index] = current.copyWith(
       reactionScore: next < 0 ? 0 : next,
