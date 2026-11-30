@@ -400,7 +400,7 @@ class OmnifeedController extends GetxController with AppWidgetsListMixin {
   Future<void> react(OmnifeedItem item, {int reactionId = 1}) async {
     try {
       final action = await _service.reactToItem(item: item, reactionId: reactionId);
-      _bumpScore(item.itemId, action);
+      _bumpScore(item.itemId, action, reactionId);
       AppToast.success(
         action == 'delete' ? 'Reazione rimossa.' : 'Reazione inviata.',
       );
@@ -412,13 +412,16 @@ class OmnifeedController extends GetxController with AppWidgetsListMixin {
     }
   }
 
-  void _bumpScore(int itemId, String action) {
+  void _bumpScore(int itemId, String action, int reactionId) {
     final index = items.indexWhere((entry) => entry.itemId == itemId);
     if (index < 0) return;
     final delta = action == 'delete' ? -1 : 1;
     final current = items[index];
     final next = current.reactionScore + delta;
-    items[index] = current.copyWith(reactionScore: next < 0 ? 0 : next);
+    items[index] = current.copyWith(
+      reactionScore: next < 0 ? 0 : next,
+      visitorReactionId: action == 'delete' ? 0 : reactionId,
+    );
     items.refresh();
   }
 
