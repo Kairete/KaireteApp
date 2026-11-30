@@ -59,6 +59,6 @@ void main() {
     ));
     expect(find.textContaining('Continua'), findsOneWidget);
     expect(find.byType(Divider), findsOneWidget);
-    expect(find.text('sovranismo'), findsOneWidget);
+    expect(find.text('#sovranismo'), findsOneWidget);
   });
 }
