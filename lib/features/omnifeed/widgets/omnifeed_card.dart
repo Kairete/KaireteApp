@@ -346,9 +346,9 @@ class OmnifeedCard extends StatelessWidget {
           ),
           if (item.listPreviewBody.isNotEmpty) const SizedBox(height: 6),
         ],
-        if (item.listPreviewBody.isNotEmpty)
+        if ((expandBody ? item.displayBody : item.listPreviewBody).isNotEmpty)
           Text(
-            item.listPreviewBody,
+            expandBody ? item.displayBody : item.listPreviewBody,
             style: const TextStyle(
               fontSize: 15,
               color: Colors.black,
