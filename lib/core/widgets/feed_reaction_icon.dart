@@ -10,17 +10,23 @@ class FeedReactionIcon extends StatelessWidget {
     this.size = 16,
     this.fallbackColor = Colors.white,
     this.outlined = false,
+    this.activeThumbGreen = false,
   });
 
   final int? visitorReactionId;
   final double size;
   final Color fallbackColor;
   final bool outlined;
+  /// Feed footer: the thumb becomes green when any reaction is active.
+  final bool activeThumbGreen;
 
   @override
   Widget build(BuildContext context) {
     final reactionId = visitorReactionId ?? 0;
     if (reactionId > 0) {
+      if (activeThumbGreen) {
+        return Icon(Icons.thumb_up, size: size, color: const Color(0xFF16803C));
+      }
       final icon = ReactionCatalog.instance.iconFor(reactionId);
       if (icon != null) {
         return ReactionFace(
