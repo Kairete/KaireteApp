@@ -32,9 +32,16 @@ void main() {
     expect(rich.text.toPlainText(), 'Una breve anteprima  Continua');
     expect(find.byType(Divider), findsOneWidget);
     expect(find.text('#geopolitica'), findsOneWidget);
-    final span = rich.text as TextSpan;
-    final continueSpan = span.children!.last as TextSpan;
-    final recognizer = continueSpan.recognizer as TapGestureRecognizer;
+    TextSpan? continueSpan;
+    rich.text.visitChildren((child) {
+      if (child is TextSpan &&
+          (child.text ?? '').contains('Continua') &&
+          child.recognizer != null) {
+        continueSpan = child;
+      }
+      return true;
+    });
+    final recognizer = continueSpan!.recognizer as TapGestureRecognizer;
     recognizer.onTap!();
     expect(opened, true);
   });
