@@ -54,12 +54,10 @@ class OmnifeedNavigation {
     switch (item.contentType) {
       case 'tl_group_post':
       case 'ksg_group_post':
-        final groupId = item.groupId ?? _groupIdFromViewUrl(item.viewUrl);
-        if (groupId != null && groupId > 0) {
-          Get.to(() => GroupDetailPage(groupId: groupId));
-          return;
-        }
-        break;
+        // Detail of the selected post (and its comments), not the group list.
+        // Keep openGroup() for explicit taps on the group title.
+        Get.to(() => OmnifeedDetailPage(item: item));
+        return;
       case 'thread':
         if (contentId != null && contentId > 0) {
           Get.to(
