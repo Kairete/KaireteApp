@@ -24,6 +24,7 @@ import 'package:kairete/features/groups/services/groups_service.dart';
 import 'package:kairete/features/groups/widgets/group_cover_header.dart';
 import 'package:kairete/features/groups/widgets/group_reaction_bar.dart';
 import 'package:kairete/features/omnifeed/models/omnifeed_item.dart';
+import 'package:kairete/features/omnifeed/pages/omnifeed_detail_page.dart';
 import 'package:kairete/features/omnifeed/utils/omnifeed_navigation.dart';
 import 'package:kairete/features/omnifeed/utils/omnifeed_time.dart';
 
@@ -152,12 +153,40 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
 
   Future<void> _reactToPost(GroupPost post, {int reactionId = 1}) async {
     try {
-      await _service.reactToPost(
+      final action = await _service.reactToPost(
         groupPostId: post.groupPostId,
         authorUserId: post.author?.userId,
         reactionId: reactionId,
       );
-      await _load();
+      if (!mounted) return;
+      final hadReaction = (post.visitorReactionId ?? 0) > 0;
+      final delta = action == 'delete' ? (hadReaction ? -1 : 0)
+          : (hadReaction ? 0 : 1);
+      setState(() {
+        _posts = [
+          for (final p in _posts)
+            if (p.groupPostId == post.groupPostId)
+              GroupPost(
+                groupPostId: p.groupPostId,
+                groupId: p.groupId,
+                messagePlainText: p.messagePlainText,
+                postDate: p.postDate,
+                commentCount: p.commentCount,
+                reactionScore: (p.reactionScore + delta).clamp(0, 1 << 30),
+                reactionCount: ((p.reactionCount ?? p.reactionScore) + delta)
+                    .clamp(0, 1 << 30),
+                canReact: p.canReact,
+                canComment: p.canComment,
+                visitorReactionId: action == 'delete' ? 0 : reactionId,
+                author: p.author,
+                attachments: p.attachments,
+                reactionIds: p.reactionIds,
+                reactionUsernames: p.reactionUsernames,
+              )
+            else
+              p,
+        ];
+      });
     } on GroupsException catch (e) {
       AppToast.error(e.message);
     }
@@ -378,11 +407,33 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
         onAuthorTap: openAuthor,
         trailing: const SizedBox.shrink(),
       ),
-      body: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-        child: Text(
-          post.messagePlainText,
-          style: const TextStyle(fontSize: 15, height: 1.35),
+      body: InkWell(
+        onTap: () => Get.to(() => OmnifeedDetailPage(
+          item: OmnifeedItem(
+            itemId: OmnifeedItemId.encode(
+              OmnifeedItemId.typeGroupPost, post.groupPostId),
+            contentType: 'tl_group_post',
+            contentId: post.groupPostId,
+            groupId: post.groupId,
+            messagePlainText: post.messagePlainText,
+            itemDate: post.postDate,
+            commentCount: post.commentCount,
+            reactionScore: post.reactionScore,
+            visitorReactionId: post.visitorReactionId,
+            attachments: post.attachments,
+            author: post.author == null ? null : OmnifeedAuthor(
+              userId: post.author!.userId,
+              username: post.author!.username,
+              avatarUrl: post.author!.avatarUrl,
+            ),
+          ),
+        )),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          child: Text(
+            post.messagePlainText,
+            style: const TextStyle(fontSize: 15, height: 1.35),
+          ),
         ),
       ),
       beforeFooter: (post.reactionCount ?? post.reactionScore) > 0
