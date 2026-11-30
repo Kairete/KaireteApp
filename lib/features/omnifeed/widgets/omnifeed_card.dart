@@ -249,7 +249,7 @@ class OmnifeedCard extends StatelessWidget {
             ),
           ),
         ],
-        if (body.isNotEmpty) ...[
+        if (body.isNotEmpty || (!expandBody && item.listPreviewNeedsDetailLink)) ...[
           const SizedBox(height: 8),
           FeedCardBlogPreview(
             text: body,
