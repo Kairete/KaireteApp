@@ -4,7 +4,7 @@ import 'package:kairete/features/omnifeed/utils/omnifeed_group_media_dedup.dart'
 
 void main() {
   const message = 'Un messaggio originale che contiene una fotografia nel gruppo';
-  const user = OmnifeedAuthor(userId: 7, username: 'Autore');
+  final user = OmnifeedAuthor(userId: 7, username: 'Autore');
   OmnifeedItem post({int date = 100000}) => OmnifeedItem(
     itemId: OmnifeedItemId.encode(OmnifeedItemId.typeGroupPost, 42),
     contentType: 'tl_group_post',
