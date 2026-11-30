@@ -37,9 +37,9 @@ List<OmnifeedItem> withoutMirroredGroupMedia(List<OmnifeedItem> items) {
 }
 
 String _normal(String text) => text
-    .replaceAll(RegExp(r'\\[ATTACH[^\\]]*\\]', caseSensitive: false), ' ')
+    .replaceAll(RegExp(r'\[ATTACH[^\]]*\]', caseSensitive: false), ' ')
     .replaceAll(RegExp(r'<[^>]+>'), ' ')
-    .replaceAll(RegExp(r'\\s+'), ' ')
+    .replaceAll(RegExp(r'\s+'), ' ')
     .trim()
     .toLowerCase();
 
