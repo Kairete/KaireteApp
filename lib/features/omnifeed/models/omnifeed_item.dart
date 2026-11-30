@@ -688,6 +688,7 @@ class OmnifeedItem {
         encodedType = OmnifeedItemId.typeThread;
         break;
       case 'tl_group_post':
+      case 'ksg_group_post':
         encodedType = OmnifeedItemId.typeGroupPost;
         break;
       case 'ubs_blog_entry':
