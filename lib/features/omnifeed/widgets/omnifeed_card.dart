@@ -128,15 +128,21 @@ class OmnifeedCard extends StatelessWidget {
                 const SizedBox(height: 10),
                 _SharedOriginalPreview(original: item.sharedItem!),
               ],
-              FeedCardTagsContinueRow(
-                tags: item.tags,
-                onTagTap: onTagTap,
-                onContinue: onOpen,
-                showContinue:
-                    !expandBody && item.listPreviewNeedsDetailLink,
-                continueLabel: item.continueLabel ?? 'Continua',
-                embeddedInBody: true,
-              ),
+              if (isBlog)
+                FeedCardBlogKeywords(
+                  tags: item.tags,
+                  onTagTap: onTagTap,
+                )
+              else
+                FeedCardTagsContinueRow(
+                  tags: item.tags,
+                  onTagTap: onTagTap,
+                  onContinue: onOpen,
+                  showContinue:
+                      !expandBody && item.listPreviewNeedsDetailLink,
+                  continueLabel: item.continueLabel ?? 'Continua',
+                  embeddedInBody: true,
+                ),
             ],
           ),
         ),
@@ -243,15 +249,13 @@ class OmnifeedCard extends StatelessWidget {
             ),
           ),
         ],
-        if (body.isNotEmpty) ...[
+        if (body.isNotEmpty || (!expandBody && item.listPreviewNeedsDetailLink)) ...[
           const SizedBox(height: 8),
-          Text(
-            body,
-            style: const TextStyle(
-              fontSize: 15,
-              color: Colors.black,
-              height: 1.3,
-            ),
+          FeedCardBlogPreview(
+            text: body,
+            onContinue: onOpen,
+            showContinue: !expandBody && item.listPreviewNeedsDetailLink,
+            continueLabel: item.continueLabel ?? 'Continua',
           ),
         ],
         if (item.linkPreviews.isNotEmpty) ...[
@@ -342,9 +346,9 @@ class OmnifeedCard extends StatelessWidget {
           ),
           if (item.listPreviewBody.isNotEmpty) const SizedBox(height: 6),
         ],
-        if (item.listPreviewBody.isNotEmpty)
+        if ((expandBody ? item.displayBody : item.listPreviewBody).isNotEmpty)
           Text(
-            item.listPreviewBody,
+            expandBody ? item.displayBody : item.listPreviewBody,
             style: const TextStyle(
               fontSize: 15,
               color: Colors.black,
