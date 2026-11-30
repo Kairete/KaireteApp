@@ -28,7 +28,7 @@ void main() {
       ).first,
     );
     expect(rich.text.toPlainText(), contains('Una breve anteprima'));
-    expect(rich.text.toPlainText(), contains('Continua'));
+    expect(find.text('  Continua'), findsOneWidget);
     expect(find.byType(Divider), findsOneWidget);
     expect(find.text('#geopolitica'), findsOneWidget);
     await tester.tap(find.text('  Continua'));
