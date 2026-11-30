@@ -167,7 +167,9 @@ class OmnifeedDetailController extends GetxController {
     try {
       final action =
           await _service.reactToItem(item: current, reactionId: reactionId);
-      final delta = action == 'delete' ? -1 : 1;
+      final hadReaction = (current.visitorReactionId ?? 0) > 0;
+      final delta = action == 'delete' ? (hadReaction ? -1 : 0)
+          : (hadReaction ? 0 : 1);
       final score = current.reactionScore + delta;
       item.value = current.copyWith(
         reactionScore: score < 0 ? 0 : score,
@@ -176,7 +178,7 @@ class OmnifeedDetailController extends GetxController {
       AppToast.success(
         action == 'delete' ? 'Reazione rimossa.' : 'Reazione inviata.',
       );
-      await _load();
+      // Reazione aggiornata nell'item senza ricaricare il dettaglio.
     } on OmnifeedException catch (e) {
       AppToast.error(AppToast.mapApiError(e.message));
     }
