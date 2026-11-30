@@ -249,6 +249,12 @@ class OmnifeedCard extends StatelessWidget {
             ),
           ),
         ],
+        // I link incorporati precedono l'anteprima, così "Continua" è
+        // sempre l'ultimo elemento prima del divisore delle keyword.
+        if (item.linkPreviews.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          FeedLinkPreview(previews: item.linkPreviews),
+        ],
         if (body.isNotEmpty || (!expandBody && item.listPreviewNeedsDetailLink)) ...[
           const SizedBox(height: 8),
           FeedCardBlogPreview(
@@ -257,10 +263,6 @@ class OmnifeedCard extends StatelessWidget {
             showContinue: !expandBody && item.listPreviewNeedsDetailLink,
             continueLabel: item.continueLabel ?? 'Continua',
           ),
-        ],
-        if (item.linkPreviews.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          FeedLinkPreview(previews: item.linkPreviews),
         ],
       ],
     );
