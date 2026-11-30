@@ -632,6 +632,89 @@ class FeedCardDetailLink extends StatelessWidget {
   }
 }
 
+/// Anteprima testuale dei blogpost: «Continua» segue l'ultima parola
+/// nella stessa sequenza di testo, prima della linea e delle keyword.
+class FeedCardBlogPreview extends StatelessWidget {
+  const FeedCardBlogPreview({
+    super.key,
+    required this.text,
+    this.onContinue,
+    this.showContinue = false,
+    this.continueLabel = 'Continua',
+  });
+
+  final String text;
+  final VoidCallback? onContinue;
+  final bool showContinue;
+  final String continueLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final body = text.trim();
+    if (body.isEmpty && !showContinue) return const SizedBox.shrink();
+    return Text.rich(
+      TextSpan(
+        children: [
+          if (body.isNotEmpty) TextSpan(text: body),
+          if (showContinue)
+            WidgetSpan(
+              alignment: PlaceholderAlignment.baseline,
+              baseline: TextBaseline.alphabetic,
+              child: GestureDetector(
+                onTap: onContinue,
+                behavior: HitTestBehavior.opaque,
+                child: Text(
+                  '${body.isEmpty ? '' : '  '}$continueLabel',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    height: 1.3,
+                    color: AppTheme.linkBlue,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+      style: const TextStyle(
+        fontSize: 15,
+        color: Colors.black,
+        height: 1.3,
+      ),
+    );
+  }
+}
+
+/// Keyword blog su riga autonoma, sotto una linea divisoria.
+/// Il link «Continua» appartiene esclusivamente all'anteprima soprastante.
+class FeedCardBlogKeywords extends StatelessWidget {
+  const FeedCardBlogKeywords({
+    super.key,
+    required this.tags,
+    this.onTagTap,
+  });
+
+  final List<String> tags;
+  final void Function(String tag)? onTagTap;
+
+  @override
+  Widget build(BuildContext context) {
+    if (tags.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 5),
+        const Divider(height: 1, thickness: 1, color: AppTheme.cardBorder),
+        FeedCardTagsRow(
+          tags: tags,
+          onTagTap: onTagTap,
+          embeddedInBody: true,
+        ),
+      ],
+    );
+  }
+}
+
 /// Tag e link «Continua» nello stesso [Wrap]: Continua finisce sull'ultima riga
 /// accanto agli ultimi tag; le righe sopra usano tutta la larghezza.
 class FeedCardTagsContinueRow extends StatelessWidget {
