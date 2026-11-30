@@ -495,6 +495,7 @@ class FeedCardActionBar extends StatelessWidget {
                       size: _iconSize,
                       fallbackColor: _iconColor,
                       outlined: true,
+                      activeThumbGreen: true,
                     ),
                     count: likeCount,
                     countColor: _countColor,
