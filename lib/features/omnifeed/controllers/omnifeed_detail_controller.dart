@@ -8,6 +8,7 @@ import 'package:kairete/features/feed/utils/feed_comment_reply.dart';
 import 'package:kairete/features/feed/widgets/feed_inline_reply_host.dart';
 import 'package:kairete/features/feed/widgets/feed_nested_comment_thread.dart';
 import 'package:kairete/features/omnifeed/models/omnifeed_comment.dart';
+import 'package:kairete/features/groups/services/groups_service.dart';
 import 'package:kairete/features/omnifeed/models/omnifeed_item.dart';
 import 'package:kairete/features/omnifeed/services/omnifeed_feed_comment_service.dart';
 import 'package:kairete/features/omnifeed/services/omnifeed_service.dart';
@@ -25,6 +26,8 @@ class OmnifeedDetailController extends GetxController {
 
   final item = Rxn<OmnifeedItem>();
   final comments = <OmnifeedComment>[].obs;
+  final groupComments = <FeedNestedCommentData>[].obs;
+  bool get _isGroupPost => initialItem.resolvedContentType == 'tl_group_post';
   final isLoading = false.obs;
   final isSending = false.obs;
   final errorMessage = ''.obs;
@@ -46,6 +49,7 @@ class OmnifeedDetailController extends GetxController {
   }
 
   List<FeedNestedCommentData> nestedComments() {
+    if (_isGroupPost) return groupComments.toList();
     final mapped = mapOmnifeedCommentsToNested(comments);
     return [
       for (final comment in mapped)
@@ -99,6 +103,9 @@ class OmnifeedDetailController extends GetxController {
       }
 
       try {
+        if (_isGroupPost) {
+          groupComments.value = await _feedComments.load(initialItem);
+        } else {
         final page = await _service.fetchComments(
           initialItem.itemId,
           profilePostId: initialItem.contentType == 'profile_post'
@@ -106,6 +113,9 @@ class OmnifeedDetailController extends GetxController {
               : null,
         );
         comments.value = page.comments;
+        }
+      } on GroupsException catch (e) {
+        commentsErrorMessage.value = e.message;
       } on OmnifeedException catch (e) {
         commentsErrorMessage.value = e.message;
       } on DioException catch (e) {
@@ -124,9 +134,17 @@ class OmnifeedDetailController extends GetxController {
     if (text.isEmpty) return;
     isSending.value = true;
     try {
-      await _service.postComment(itemId: initialItem.itemId, message: text);
+      if (_isGroupPost) {
+        await _feedComments.post(item: initialItem, message: text);
+      } else {
+        await _service.postComment(itemId: initialItem.itemId, message: text);
+      }
       commentCtrl.clear();
       await _load();
+    } on GroupsException catch (e) {
+      AppToast.error(e.message);
+    } on DioException catch (e) {
+      AppToast.error(XenforoApi.connectionMessage(e));
     } on OmnifeedException catch (e) {
       AppToast.error(e.message);
     } finally {
@@ -139,14 +157,18 @@ class OmnifeedDetailController extends GetxController {
     required String message,
   }) async {
     if (message.trim().isEmpty) return;
-    final beforeIds = comments.map((c) => c.commentId).toList();
+    final beforeIds = nestedComments().map((c) => c.id).toList();
     isSending.value = true;
     try {
-      await _service.postComment(
-        itemId: initialItem.itemId,
-        message: message.trim(),
-        parentCommentId: parentCommentId,
-      );
+      if (_isGroupPost) {
+        await _feedComments.post(item: initialItem, message: message.trim(), parentCommentId: parentCommentId);
+      } else {
+        await _service.postComment(
+          itemId: initialItem.itemId,
+          message: message.trim(),
+          parentCommentId: parentCommentId,
+        );
+      }
       replyDraft.clear();
       commentCtrl.clear();
       await _load();
@@ -155,6 +177,10 @@ class OmnifeedDetailController extends GetxController {
         current: nestedComments(),
         parentCommentId: parentCommentId,
       );
+    } on GroupsException catch (e) {
+      AppToast.error(e.message);
+    } on DioException catch (e) {
+      AppToast.error(XenforoApi.connectionMessage(e));
     } on OmnifeedException catch (e) {
       AppToast.error(e.message);
     } finally {
