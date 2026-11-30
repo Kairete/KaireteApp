@@ -138,21 +138,15 @@ class BlogFeedCard extends StatelessWidget {
                   ),
                 ),
               ],
-              Text(
-                entry.listPreviewBody,
-                style: const TextStyle(
-                  fontSize: 15,
-                  color: Colors.black,
-                  height: 1.3,
-                ),
-              ),
-              FeedCardTagsContinueRow(
-                tags: entry.tags,
-                onTagTap: onTagTap,
+              FeedCardBlogPreview(
+                text: entry.listPreviewBody,
                 onContinue: onOpen,
                 showContinue: entry.previewHasMoreVisible,
                 continueLabel: entry.continueLabel ?? 'Continua',
-                embeddedInBody: true,
+              ),
+              FeedCardBlogKeywords(
+                tags: entry.tags,
+                onTagTap: onTagTap,
               ),
             ],
           ),
