@@ -169,7 +169,10 @@ class OmnifeedDetailController extends GetxController {
           await _service.reactToItem(item: current, reactionId: reactionId);
       final delta = action == 'delete' ? -1 : 1;
       final score = current.reactionScore + delta;
-      item.value = current.copyWith(reactionScore: score < 0 ? 0 : score);
+      item.value = current.copyWith(
+        reactionScore: score < 0 ? 0 : score,
+        visitorReactionId: action == 'delete' ? 0 : reactionId,
+      );
       AppToast.success(
         action == 'delete' ? 'Reazione rimossa.' : 'Reazione inviata.',
       );
