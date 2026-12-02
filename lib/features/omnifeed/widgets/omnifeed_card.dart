@@ -1,6 +1,7 @@
 import 'package:flutter_html/flutter_html.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:kairete/config/app_config.dart';
 import 'package:kairete/features/groups/widgets/group_reaction_bar.dart';
 import 'package:kairete/core/theme/app_theme.dart';
 import 'package:kairete/features/feed/widgets/feed_author_signature.dart';
@@ -66,13 +67,14 @@ class OmnifeedCard extends StatelessWidget {
     final isSocialNews = item.contentType == 'social_news_article';
     final isMedia = item.contentType == 'xfmg_media';
     final isBlog = item.contentType == 'ubs_blog_entry';
-    final isGroupPost = item.contentType == 'tl_group_post';
+    final isGroupPost = _isGroupPost;
     final isThread = item.contentType == 'thread';
     final date = formatOmnifeedCardDate(item.itemDate);
-    final nickname = isMedia && author?.username.trim().isNotEmpty == true
+    final nickname = (isMedia || (AppConfig.isTenantApp && isGroupPost)) && author?.username.trim().isNotEmpty == true
         ? author!.username
         : (author?.label ?? author?.username);
-    final moduleLabel = isSocialNews || item.sharedItem != null
+    final moduleLabel = isSocialNews || item.sharedItem != null ||
+        (AppConfig.isTenantApp && isGroupPost)
         ? null
         : item.headerModuleLabel;
     final headerTitle = isSocialNews
@@ -139,7 +141,7 @@ class OmnifeedCard extends StatelessWidget {
                   onTagTap: onTagTap,
                   onContinue: onOpen,
                   showContinue:
-                      !expandBody && item.listPreviewNeedsDetailLink,
+                      !expandBody && !_inlineGroupContinue && item.listPreviewNeedsDetailLink,
                   continueLabel: item.continueLabel ?? 'Continua',
                   embeddedInBody: true,
                 ),
@@ -333,6 +335,12 @@ class OmnifeedCard extends StatelessWidget {
     return item.listPreviewBody;
   }
 
+  bool get _isGroupPost => const ['tl_group_post', 'ksg_group_post']
+      .contains(item.resolvedContentType);
+
+  bool get _inlineGroupContinue => !expandBody && _isGroupPost &&
+      item.imageAttachmentUrls.isNotEmpty;
+
   Widget _defaultBody() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -348,7 +356,14 @@ class OmnifeedCard extends StatelessWidget {
           ),
           if (item.listPreviewBody.isNotEmpty) const SizedBox(height: 6),
         ],
-        if ((expandBody ? item.displayBody : item.listPreviewBody).isNotEmpty)
+        if (_inlineGroupContinue)
+          FeedCardBlogPreview(
+            text: item.listPreviewBody,
+            onContinue: onOpen,
+            showContinue: true,
+            continueLabel: 'Continua',
+          )
+        else if ((expandBody ? item.displayBody : item.listPreviewBody).isNotEmpty)
           Text(
             expandBody ? item.displayBody : item.listPreviewBody,
             style: const TextStyle(
