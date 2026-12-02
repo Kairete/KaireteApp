@@ -301,9 +301,10 @@ class OmnifeedService {
     ];
 
     OmnifeedFeed? best;
-    for (final loader in loaders) {
+    var sourceIndex = -1;
+    for (var index = 0; index < loaders.length; index++) {
       try {
-        final feed = _filterTenantFeed(await loader());
+        final feed = _filterTenantFeed(await loaders[index]());
         // A successful empty result for "Seguiti" is not a connection
         // failure: the user may simply follow nobody in this tenant.
         if (feed.items.isEmpty) {
@@ -313,8 +314,9 @@ class OmnifeedService {
           continue;
         }
         best = feed;
-        // Se mancano i blog, non accettare subito: prova anche il merge client.
-        // A nonempty server page is authoritative; supplement blogs once below.
+        sourceIndex = index;
+        // Multisite already merges group, forum, blog and media before pagination.
+        // Only legacy fallback sources may require additional blog lookups.
         break;
       } on OmnifeedException catch (e) {
         if (!TenantApiHelpers.isMissingEndpoint(e.message) &&
@@ -331,7 +333,7 @@ class OmnifeedService {
     }
 
     if (best != null) {
-      return page == 1
+      return page == 1 && sourceIndex != 0
           ? _mergeTenantBlogPostsIntoFeed(best, feedFilter: feedFilter)
           : best;
     }
