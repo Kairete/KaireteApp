@@ -62,7 +62,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, master, 'fix/ms95-comment-layout']
+    branches: [main, master, 'fix/ms95-comment-layout', 'fix/ms96-tenant-feed-performance']
 
 permissions:
   contents: write
@@ -375,7 +375,7 @@ jobs:
             ${{ env.VERSION_FILE }}
 
       - name: Publish GitHub Release (hub)
-        if: github.event_name != 'pull_request' && github.ref != 'refs/heads/fix/ms95-comment-layout' && env.APP_VARIANT == 'hub'
+        if: github.event_name != 'pull_request' && github.ref != 'refs/heads/fix/ms95-comment-layout' && github.ref != 'refs/heads/fix/ms96-tenant-feed-performance' && env.APP_VARIANT == 'hub'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
@@ -434,7 +434,7 @@ jobs:
             ${{ env.VERSION_FILE }}
 
       - name: Publish GitHub Release (La Grande Italia test without Firebase)
-        if: github.event_name != 'pull_request' && github.ref != 'refs/heads/fix/ms95-comment-layout' && env.APP_VARIANT == 'la_grande_italia' && env.SKIP_FIREBASE == 'true'
+        if: github.event_name != 'pull_request' && github.ref != 'refs/heads/fix/ms95-comment-layout' && github.ref != 'refs/heads/fix/ms96-tenant-feed-performance' && env.APP_VARIANT == 'la_grande_italia' && env.SKIP_FIREBASE == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: la-grande-italia-test
