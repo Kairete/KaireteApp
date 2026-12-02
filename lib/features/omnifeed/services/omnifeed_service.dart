@@ -268,10 +268,10 @@ class OmnifeedService {
     required String feedFilter,
   }) async {
     await TenantService().ensureTenantReady();
-    // Scope fresco: include blog collegati ai forum (kb_forum_blog_id).
-    try {
-      await _refreshTenantScopeIfNeeded();
-    } catch (_) {}
+    // Only block on scope when there is no usable mapping yet.
+    if (!TenantScope.hasMappedModules) {
+      try { await _refreshTenantScopeIfNeeded(); } catch (_) {}
+    }
     final tenantId = AppConfig.tenantId;
     Object? lastError;
 
@@ -377,7 +377,8 @@ class OmnifeedService {
         feed.items.any((i) => i.contentType == 'ubs_blog_entry');
     if (alreadyHasBlog) return feed;
     try {
-      final blogItems = await TenantFeedMergeService().buildBlogFeedItems();
+      final blogItems = await TenantFeedMergeService().buildBlogFeedItems().timeout(
+        const Duration(seconds: 2), onTimeout: () => <OmnifeedItem>[]);
       if (blogItems.isEmpty) return feed;
       final merged = mergeOmnifeedItemLists([feed.items, blogItems]);
       return _resolvedFeed(
@@ -442,7 +443,8 @@ class OmnifeedService {
     }
     _throwIfError(json);
     final parsed = OmnifeedFeed.fromJson(json);
-    final items = await enrichFeedItemHeaders(parsed.items);
+    final items = await enrichFeedItemHeaders(parsed.items).timeout(
+      const Duration(milliseconds: 900), onTimeout: () => parsed.items);
     return _resolvedFeed(items, currentPage: parsed.currentPage,
       lastPage: parsed.lastPage, total: parsed.total, mode: parsed.mode,
       sort: parsed.sort, omnifeedVersion: parsed.omnifeedVersion);
