@@ -266,6 +266,7 @@ class OmnifeedController extends GetxController with AppWidgetsListMixin {
     isLoading.value = true;
     errorMessage.value = '';
     _currentPage = 1;
+    isLoadingMore.value = false;
     try {
       if (AppConfig.isTenantApp && syncScope) {
         await TenantService().syncScopeFromServer();
@@ -304,7 +305,11 @@ class OmnifeedController extends GetxController with AppWidgetsListMixin {
         if (seq != _feedLoadSeq) return;
         _syncFromFeedResponse(feed, requestedMode: requestedMode);
         items.value = feed.items;
-        await _applyNewsfeedHighlightFlags();
+        if (AppConfig.isTenantApp) {
+          unawaited(_applyNewsfeedHighlightFlags(expectedSeq: seq));
+        } else {
+          await _applyNewsfeedHighlightFlags(expectedSeq: seq);
+        }
         if (seq != _feedLoadSeq) return;
         _currentPage = feed.currentPage;
         hasMorePages.value = feed.hasMorePages;
@@ -345,7 +350,7 @@ class OmnifeedController extends GetxController with AppWidgetsListMixin {
       try {
         await loadAppWidgets(
           AppWidgetPlacements.omnifeed,
-          forceRefresh: true,
+          forceRefresh: !AppConfig.isTenantApp || syncScope,
         );
       } catch (_) {}
     }
@@ -384,7 +389,7 @@ class OmnifeedController extends GetxController with AppWidgetsListMixin {
       final seen = items.map((e) => e.itemId).toSet();
       final appended = feed.items.where((e) => !seen.contains(e.itemId));
       items.addAll(appended);
-      await _applyNewsfeedHighlightFlags();
+      await _applyNewsfeedHighlightFlags(expectedSeq: seq);
       if (seq != _feedLoadSeq || requestedMode != _feedMode) return;
       _currentPage = feed.currentPage;
       hasMorePages.value = feed.hasMorePages;
@@ -461,10 +466,11 @@ class OmnifeedController extends GetxController with AppWidgetsListMixin {
   }
 
   /// Allinea flag pin da GET highlights e porta i fissati in cima (stesso DB del web).
-  Future<void> _applyNewsfeedHighlightFlags() async {
+  Future<void> _applyNewsfeedHighlightFlags({int? expectedSeq}) async {
     const scope = 'admin:newsfeed';
     try {
       final page = await _service.fetchHighlights(scope);
+      if (expectedSeq != null && expectedSeq != _feedLoadSeq) return;
       final pinnedIds = page.itemIds;
       final pinned = pinnedIds.toSet();
       var next = items.map((item) {
@@ -482,6 +488,7 @@ class OmnifeedController extends GetxController with AppWidgetsListMixin {
       }
       items.assignAll(next);
     } catch (_) {
+      if (expectedSeq != null && expectedSeq != _feedLoadSeq) return;
       items.assignAll(
         OmnifeedService.sortHubItems(items.toList(), _feedSort),
       );

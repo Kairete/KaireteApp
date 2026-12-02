@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:kairete/config/api_paths.dart';
 import 'package:kairete/config/app_config.dart';
 import 'package:kairete/core/api/app_api.dart';
@@ -31,6 +34,30 @@ class GroupReactionBar extends StatefulWidget {
 }
 
 class _GroupReactionBarState extends State<GroupReactionBar> {
+  // Limit concurrent summary requests across visible cards. No shared user data cache.
+  static const int _maxActiveSummaries = 2;
+  static int _activeSummaries = 0;
+  static final List<Completer<void>> _summaryQueue = [];
+  int _summaryGeneration = 0;
+
+  static Future<void> _acquireSummary() async {
+    if (_activeSummaries < _maxActiveSummaries) {
+      _activeSummaries++;
+      return;
+    }
+    final slot = Completer<void>();
+    _summaryQueue.add(slot);
+    await slot.future;
+  }
+
+  static void _releaseSummary() {
+    if (_summaryQueue.isNotEmpty) {
+      _summaryQueue.removeAt(0).complete();
+    } else {
+      _activeSummaries--;
+    }
+  }
+
   int? _realTotal;
   List<String> _realNames = const [];
   List<int> _realReactionIds = const [];
@@ -59,16 +86,23 @@ class _GroupReactionBarState extends State<GroupReactionBar> {
   }
 
   Future<void> _loadRealSummary() async {
+    final generation = ++_summaryGeneration;
     final type = widget.contentType;
     final id = widget.contentId;
-    if (type == null || type.isEmpty || id == null || id <= 0) return;
+    if (widget.total <= 0 || type == null || type.isEmpty || id == null || id <= 0) return;
+    if (widget.reactionUsernames.length >= 2 ||
+        (widget.reactionUsernames.isNotEmpty && widget.total == 1)) return;
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    if (!mounted || generation != _summaryGeneration) return;
+    await _acquireSummary();
     try {
+      if (!mounted || generation != _summaryGeneration) return;
       await AppApi.instance.applySession();
       final json = await AppApi.instance.xenforo.get(
         ApiPaths.reactions,
         query: {'content_type': type, 'content_id': id, 'page': 1},
       );
-      if (!mounted || widget.contentType != type || widget.contentId != id) return;
+      if (!mounted || generation != _summaryGeneration || widget.contentType != type || widget.contentId != id) return;
       final raw = json['reaction_users'];
       if (raw is! List) return;
       final names = <String>[];
@@ -87,6 +121,8 @@ class _GroupReactionBarState extends State<GroupReactionBar> {
       });
     } catch (_) {
       // The originating card remains usable if this optional endpoint fails.
+    } finally {
+      _releaseSummary();
     }
   }
 
@@ -236,9 +272,7 @@ class _ReactionUsersSheetState extends State<_ReactionUsersSheet> {
         _hasMore = json['has_more'] == true;
         _loading = false;
       });
-      if (_hasMore && mounted) {
-        await _loadMore();
-      }
+      // Load further pages only on demand; avoid downloading every reaction at once.
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -310,12 +344,12 @@ class _ReactionUsersSheetState extends State<_ReactionUsersSheet> {
           ? Text(name.isEmpty ? '?' : name.substring(0, 1).toUpperCase(),
               style: const TextStyle(fontSize: 21))
           : ClipOval(
-              child: Image.network(
-                url,
+              child: CachedNetworkImage(
+                imageUrl: url,
                 width: 46,
                 height: 46,
                 fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) =>
+                errorWidget: (context, url, error) =>
                     Center(child: Text(
                       name.isEmpty ? '?' : name.substring(0, 1).toUpperCase(),
                       style: const TextStyle(fontSize: 21),
@@ -436,6 +470,8 @@ class _ReactionUsersSheetState extends State<_ReactionUsersSheet> {
                   TextButton(onPressed: () { _hasMore = true; _loadMore(); },
                     child: const Text('Riprova')),
                 ])),
+              if (!_loading && _hasMore && _error == null && _users.isNotEmpty)
+                TextButton(onPressed: _loadMore, child: const Text('Carica altri utenti')),
               if (!_loading && _users.isEmpty && _error == null)
                 const Padding(
                   padding: EdgeInsets.all(16),

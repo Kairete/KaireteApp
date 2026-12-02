@@ -23,6 +23,20 @@ import 'package:kairete/features/omnifeed/utils/omnifeed_group_media_dedup.dart'
 class OmnifeedService {
   XenforoApi get _api => AppApi.instance.xenforo;
   final ReactionService _reactions = ReactionService();
+  DateTime? _lastTenantScopeAttempt;
+  Future<bool>? _tenantScopeRefresh;
+
+  Future<void> _refreshTenantScopeIfNeeded() async {
+    final pending = _tenantScopeRefresh;
+    if (pending != null) { await pending; return; }
+    final now = DateTime.now();
+    final last = _lastTenantScopeAttempt;
+    if (last != null && now.difference(last) < const Duration(seconds: 60)) return;
+    _lastTenantScopeAttempt = now;
+    final refresh = TenantService().syncScopeFromServer();
+    _tenantScopeRefresh = refresh;
+    try { await refresh; } finally { _tenantScopeRefresh = null; }
+  }
 
   /// Ultima versione addon letta da api/newsfeed/tabs (per diagnostica UI).
   String? lastOmnifeedVersion;
@@ -254,10 +268,10 @@ class OmnifeedService {
     required String feedFilter,
   }) async {
     await TenantService().ensureTenantReady();
-    // Scope fresco: include blog collegati ai forum (kb_forum_blog_id).
-    try {
-      await TenantService().syncScopeFromServer();
-    } catch (_) {}
+    // Only block on scope when there is no usable mapping yet.
+    if (!TenantScope.hasMappedModules) {
+      try { await _refreshTenantScopeIfNeeded(); } catch (_) {}
+    }
     final tenantId = AppConfig.tenantId;
     Object? lastError;
 
@@ -287,9 +301,10 @@ class OmnifeedService {
     ];
 
     OmnifeedFeed? best;
-    for (final loader in loaders) {
+    var sourceIndex = -1;
+    for (var index = 0; index < loaders.length; index++) {
       try {
-        final feed = _filterTenantFeed(await loader());
+        final feed = _filterTenantFeed(await loaders[index]());
         // A successful empty result for "Seguiti" is not a connection
         // failure: the user may simply follow nobody in this tenant.
         if (feed.items.isEmpty) {
@@ -299,9 +314,10 @@ class OmnifeedService {
           continue;
         }
         best = feed;
-        // Se mancano i blog, non accettare subito: prova anche il merge client.
-        final hasBlog = feed.items.any((i) => i.contentType == 'ubs_blog_entry');
-        if (hasBlog || feedFilter == 'following') break;
+        sourceIndex = index;
+        // Multisite already merges group, forum, blog and media before pagination.
+        // Only legacy fallback sources may require additional blog lookups.
+        break;
       } on OmnifeedException catch (e) {
         if (!TenantApiHelpers.isMissingEndpoint(e.message) &&
             !e.message.contains('non configurato')) {
@@ -317,7 +333,9 @@ class OmnifeedService {
     }
 
     if (best != null) {
-      return _mergeTenantBlogPostsIntoFeed(best, feedFilter: feedFilter);
+      return page == 1 && sourceIndex != 0
+          ? _mergeTenantBlogPostsIntoFeed(best, feedFilter: feedFilter)
+          : best;
     }
 
     if (lastError is OmnifeedException) throw lastError;
@@ -361,11 +379,15 @@ class OmnifeedService {
         feed.items.any((i) => i.contentType == 'ubs_blog_entry');
     if (alreadyHasBlog) return feed;
     try {
-      final blogItems = await TenantFeedMergeService().buildBlogFeedItems();
+      final blogItems = await TenantFeedMergeService().buildBlogFeedItems().timeout(
+        const Duration(seconds: 2), onTimeout: () => <OmnifeedItem>[]);
       if (blogItems.isEmpty) return feed;
       final merged = mergeOmnifeedItemLists([feed.items, blogItems]);
       return _resolvedFeed(
         TenantScopeFilter.filterFeedItems(merged),
+        currentPage: feed.currentPage,
+        lastPage: feed.lastPage,
+        total: feed.total,
         mode: feed.mode,
         sort: feed.sort,
         omnifeedVersion: feed.omnifeedVersion,
@@ -376,7 +398,10 @@ class OmnifeedService {
   }
 
   OmnifeedFeed _filterTenantFeed(OmnifeedFeed feed) {
-    return _resolvedFeed(TenantScopeFilter.filterFeedItems(feed.items));
+    return _resolvedFeed(TenantScopeFilter.filterFeedItems(feed.items),
+      currentPage: feed.currentPage, lastPage: feed.lastPage,
+      total: feed.total, mode: feed.mode, sort: feed.sort,
+      omnifeedVersion: feed.omnifeedVersion);
   }
 
   Future<OmnifeedFeed> _loadTenantFeedFromClientMerge({
@@ -419,9 +444,12 @@ class OmnifeedService {
       throw OmnifeedException(err);
     }
     _throwIfError(json);
-    var items = OmnifeedFeed.fromJson(json).items;
-    items = await enrichFeedItemHeaders(items);
-    return _resolvedFeed(items);
+    final parsed = OmnifeedFeed.fromJson(json);
+    final items = await enrichFeedItemHeaders(parsed.items).timeout(
+      const Duration(milliseconds: 900), onTimeout: () => parsed.items);
+    return _resolvedFeed(items, currentPage: parsed.currentPage,
+      lastPage: parsed.lastPage, total: parsed.total, mode: parsed.mode,
+      sort: parsed.sort, omnifeedVersion: parsed.omnifeedVersion);
   }
 
   Future<OmnifeedFeed> _loadTenantFeedFromOmniFeed({
@@ -440,9 +468,11 @@ class OmnifeedService {
       },
     );
     _throwIfError(json);
-    var items = OmnifeedFeed.fromJson(json).items;
-    items = await enrichFeedItemHeaders(items);
-    return _resolvedFeed(items);
+    final parsed = OmnifeedFeed.fromJson(json);
+    final items = await enrichFeedItemHeaders(parsed.items);
+    return _resolvedFeed(items, currentPage: parsed.currentPage,
+      lastPage: parsed.lastPage, total: parsed.total, mode: parsed.mode,
+      sort: parsed.sort, omnifeedVersion: parsed.omnifeedVersion);
   }
 
   Future<OmnifeedFeed> _loadTenantFeedFromGroupOnly({

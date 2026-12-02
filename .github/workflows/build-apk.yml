@@ -59,8 +59,10 @@ on:
         description: URL PNG icona launcher (opzionale)
         type: string
         default: ""
+  pull_request:
+    branches: [main]
   push:
-    branches: [main, master]
+    branches: [main, master, 'fix/ms95-comment-layout', 'fix/ms96-tenant-feed-performance']
 
 permissions:
   contents: write
@@ -111,7 +113,7 @@ jobs:
             MATRIX='[{"app_variant":"hub","tenant_id":"0","do_ftp":"false","apk_basename":"","ftp_remote_dir":"/public_html","app_display_name":"","color_primary":"","color_accent":"","color_header":"","color_navbar":"","color_appbar_border":"","launcher_icon_url":"","skip_firebase":"false"}]'
             # A one-off dedicated test build can be requested by a commit title.
             # Normal Kairete pushes keep building only the hub.
-            if [ "${{ contains(github.event.head_commit.message, '[lgi-test]') }}" = "true" ]; then
+            if [ "${{ contains(github.event.head_commit.message, '[lgi-test]') }}" = "true" ] || [ "${{ github.ref }}" = "refs/heads/fix/ms95-comment-layout" ] || [ "${{ github.head_ref }}" = "fix/ms95-comment-layout" ] || [ "${{ github.head_ref }}" = "fix/ms96-tenant-feed-performance" ]; then
               MATRIX='[{"app_variant":"hub","tenant_id":"0","do_ftp":"false","apk_basename":"","ftp_remote_dir":"/public_html","app_display_name":"","color_primary":"","color_accent":"","color_header":"","color_navbar":"","color_appbar_border":"","launcher_icon_url":"","skip_firebase":"false"},{"app_variant":"la_grande_italia","tenant_id":"13","do_ftp":"false","apk_basename":"LaGrandeItalia-Test","ftp_remote_dir":"/public_html","app_display_name":"","color_primary":"","color_accent":"","color_header":"","color_navbar":"","color_appbar_border":"","launcher_icon_url":"","skip_firebase":"true"}]'
             fi
           fi
@@ -373,7 +375,7 @@ jobs:
             ${{ env.VERSION_FILE }}
 
       - name: Publish GitHub Release (hub)
-        if: env.APP_VARIANT == 'hub'
+        if: github.event_name != 'pull_request' && github.ref != 'refs/heads/fix/ms95-comment-layout' && github.ref != 'refs/heads/fix/ms96-tenant-feed-performance' && env.APP_VARIANT == 'hub'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
@@ -432,7 +434,7 @@ jobs:
             ${{ env.VERSION_FILE }}
 
       - name: Publish GitHub Release (La Grande Italia test without Firebase)
-        if: env.APP_VARIANT == 'la_grande_italia' && env.SKIP_FIREBASE == 'true'
+        if: github.event_name != 'pull_request' && github.ref != 'refs/heads/fix/ms95-comment-layout' && github.ref != 'refs/heads/fix/ms96-tenant-feed-performance' && env.APP_VARIANT == 'la_grande_italia' && env.SKIP_FIREBASE == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: la-grande-italia-test
