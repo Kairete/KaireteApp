@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
@@ -1329,7 +1330,7 @@ class FeedCardTagsRow extends StatelessWidget {
   }
 }
 
-class FeedCardFullWidthImages extends StatelessWidget {
+class FeedCardFullWidthImages extends StatefulWidget {
   const FeedCardFullWidthImages({
     super.key,
     required this.imageUrls,
@@ -1340,27 +1341,114 @@ class FeedCardFullWidthImages extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
+  State<FeedCardFullWidthImages> createState() =>
+      _FeedCardFullWidthImagesState();
+}
+
+class _FeedCardFullWidthImagesState extends State<FeedCardFullWidthImages> {
+  int _index = 0;
+  double _drag = 0;
+
+  List<String> get _urls =>
+      widget.imageUrls.where((url) => url.trim().isNotEmpty).toSet().toList();
+
+  @override
+  void didUpdateWidget(covariant FeedCardFullWidthImages oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!listEquals(oldWidget.imageUrls, widget.imageUrls)) {
+      _index = 0;
+    }
+  }
+
+  void _move(int delta) {
+    final next = _index + delta;
+    if (next < 0 || next >= _urls.length) return;
+    setState(() => _index = next);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (imageUrls.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final url in imageUrls)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: GestureDetector(
-              onTap: onTap,
-              child: CachedNetworkImage(
-                imageUrl: url,
-                fit: BoxFit.cover,
-                width: double.infinity,
-                errorWidget: (_, __, ___) => const SizedBox.shrink(),
+    final urls = _urls;
+    if (urls.isEmpty) return const SizedBox.shrink();
+    final multiple = urls.length > 1;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          GestureDetector(
+            onTap: widget.onTap,
+            onHorizontalDragStart: multiple ? (_) => _drag = 0 : null,
+            onHorizontalDragUpdate: multiple
+                ? (event) => _drag += event.primaryDelta ?? 0
+                : null,
+            onHorizontalDragEnd: multiple
+                ? (_) {
+                    if (_drag < -40) _move(1);
+                    if (_drag > 40) _move(-1);
+                    _drag = 0;
+                  }
+                : null,
+            child: CachedNetworkImage(
+              key: ValueKey(urls[_index]),
+              imageUrl: urls[_index],
+              fit: BoxFit.contain,
+              width: double.infinity,
+              placeholder: (_, __) => const SizedBox(
+                height: 100,
+                child: Center(child: CircularProgressIndicator()),
               ),
+              errorWidget: (_, __, ___) => multiple
+                  ? const SizedBox(
+                      height: 100,
+                      child: Center(child: Icon(Icons.broken_image_outlined)),
+                    )
+                  : const SizedBox.shrink(),
             ),
           ),
-      ],
+          if (multiple) ...[
+            if (_index > 0)
+              Positioned(
+                left: 4,
+                child: _arrow(Icons.chevron_left, 'Foto precedente', -1),
+              ),
+            if (_index < urls.length - 1)
+              Positioned(
+                right: 4,
+                child: _arrow(Icons.chevron_right, 'Foto successiva', 1),
+              ),
+            Positioned(
+              top: 6,
+              right: 8,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Colors.black54,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  child: Text(
+                    '${_index + 1}/${urls.length}',
+                    style: const TextStyle(color: Colors.white, fontSize: 12),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
+
+  Widget _arrow(IconData icon, String tooltip, int delta) => Material(
+        color: Colors.black54,
+        shape: const CircleBorder(),
+        child: IconButton(
+          tooltip: tooltip,
+          icon: Icon(icon, color: Colors.white),
+          onPressed: () => _move(delta),
+        ),
+      );
 }
 
 class FeedCardOwnerMenu extends StatelessWidget {
