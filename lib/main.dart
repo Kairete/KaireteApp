@@ -1,4 +1,5 @@
-import 'package:firebase_core/firebase_core.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:kairete/app.dart';
 import 'package:kairete/config/app_branding.dart';
@@ -16,12 +17,19 @@ Future<void> main() async {
   AppApi.instance.xenforo.syncAppIdentity();
   // Test APK for La Grande Italia: retain XenForo auth/data without
   // registering a Firebase Android client or requesting push permissions.
-  const disableFirebase = bool.fromEnvironment('DISABLE_FIREBASE');
-  if (!disableFirebase) {
-    await Firebase.initializeApp();
-    await PushNotificationService.instance.initialize();
-  }
   AppPresenceService.instance.ensureObserverRegistered();
   AuthBinding().dependencies();
   runApp(const KaireteApp());
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(_initializePush());
+  });
+}
+
+Future<void> _initializePush() async {
+  if (const bool.fromEnvironment('DISABLE_FIREBASE')) return;
+  try {
+    await PushNotificationService.instance.initialize();
+  } catch (error) {
+    debugPrint('Push initialization failed: $error');
+  }
 }
