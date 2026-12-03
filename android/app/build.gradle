@@ -74,6 +74,13 @@ android {
         }
     }
 
+    // Profile APKs for local performance testing use the existing debug key.
+    buildTypes {
+        profile {
+            signingConfig signingConfigs.debug
+        }
+    }
+
     if (keystorePropertiesFile.exists() && keystoreProperties['storeFile']) {
         signingConfigs {
             release {

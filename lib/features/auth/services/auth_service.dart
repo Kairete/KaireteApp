@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:kairete/config/api_paths.dart';
 import 'package:kairete/config/app_config.dart';
 import 'package:kairete/core/api/app_api.dart';
@@ -72,14 +73,19 @@ class AuthService {
   }
 
   Future<UserAccount?> restoreSession() async {
+    final elapsed = Stopwatch()..start();
     final token = await DeviceSessionStore.instance.getSessionToken();
+    debugPrint('[MS100 startup] secure token read ${elapsed.elapsedMilliseconds} ms');
     if (token == null || token.isEmpty) return null;
     try {
+      final deviceKey = await DeviceSessionStore.instance.getOrCreateDeviceKey();
+      debugPrint('[MS100 startup] secure device read ${elapsed.elapsedMilliseconds} ms');
       final json = await _api.postMobileAuth('api/ms-auth-verify', body: {
         'session_token': token,
-        'device_key': await DeviceSessionStore.instance.getOrCreateDeviceKey(),
+        'device_key': deviceKey,
         'app_id': AppConfig.mobileAppId,
       });
+      debugPrint('[MS100 startup] verify response ${elapsed.elapsedMilliseconds} ms');
       if (XenforoApi.firstErrorMessage(json) != null) {
         await DeviceSessionStore.instance.clearSessionToken();
         await SessionStore.instance.clear();
@@ -92,6 +98,7 @@ class AuthService {
         username: json['username']?.toString() ?? '',
       );
       await _persist(account);
+      debugPrint('[MS100 startup] session persisted ${elapsed.elapsedMilliseconds} ms');
       return account;
     } catch (_) {
       await DeviceSessionStore.instance.clearSessionToken();
