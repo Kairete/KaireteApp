@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -37,8 +38,23 @@ class PushNotificationService {
   bool _initialized = false;
   bool _listenersBound = false;
 
+  Future<void>? _initializing;
+
   Future<void> initialize() async {
     if (_firebaseDisabled || _initialized) return;
+    await (_initializing ??= _initializeOnce());
+  }
+
+  Future<void> _initializeOnce() async {
+    try {
+      await Firebase.initializeApp();
+      await _initializeNotifications();
+    } finally {
+      _initializing = null;
+    }
+  }
+
+  Future<void> _initializeNotifications() async {
 
     await _localNotifications.initialize(
       const InitializationSettings(
