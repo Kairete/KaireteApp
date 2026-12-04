@@ -62,7 +62,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, master, 'fix/ms95-comment-layout', 'fix/ms96-tenant-feed-performance']
+    branches: [main, master, 'fix/ms95-comment-layout', 'fix/ms96-tenant-feed-performance', 'fix/ms98-startup-performance']
 
 permissions:
   contents: write
@@ -152,6 +152,9 @@ jobs:
             echo "::error::Modalità senza Firebase consentita soltanto per test La Grande Italia."
             exit 1
           fi
+          BUILD_MODE=debug
+          if [ "$GITHUB_REF" = "refs/heads/fix/ms98-startup-performance" ]; then BUILD_MODE=profile; fi
+          echo "BUILD_MODE=$BUILD_MODE" >> "$GITHUB_ENV"
           echo "APP_VARIANT=$VARIANT" >> "$GITHUB_ENV"
           echo "TENANT_ID=$TENANT_ID" >> "$GITHUB_ENV"
           echo "SKIP_FIREBASE=$SKIP_FIREBASE" >> "$GITHUB_ENV"
@@ -291,9 +294,9 @@ jobs:
           PY
 
       - name: Verify media, newsfeed and group nested replies
-        run: flutter test test/media_nested_replies_test.dart test/newsfeed_group_nested_replies_test.dart test/tenant_feed_scope_filters_test.dart test/feed_comment_actions_inline_test.dart test/blog_vip_link_test.dart test/blog_vip_offers_service_test.dart test/tenant_group_media_dedup_test.dart test/blog_continue_group_reaction_ui_test.dart test/feed_blog_preview_reaction_ui_test.dart
+        run: flutter test test/media_nested_replies_test.dart test/newsfeed_group_nested_replies_test.dart test/tenant_feed_scope_filters_test.dart test/feed_comment_actions_inline_test.dart test/blog_vip_link_test.dart test/blog_vip_offers_service_test.dart test/tenant_group_media_dedup_test.dart test/blog_continue_group_reaction_ui_test.dart test/feed_blog_preview_reaction_ui_test.dart test/feed_image_carousel_test.dart test/forum_first_post_preview_test.dart
 
-      - name: Build debug APK (arm64)
+      - name: Build test APK (arm64)
         run: |
           set -o pipefail
           DEFINES=(
@@ -324,7 +327,7 @@ jobs:
             export ORG_GRADLE_PROJECT_skipFirebase=true
             DEFINES+=("--dart-define=DISABLE_FIREBASE=true")
           fi
-          flutter build apk --debug --flavor "$FLAVOR" --target-platform android-arm64 \
+          flutter build apk --"$BUILD_MODE" --flavor "$FLAVOR" --target-platform android-arm64 \
             "${DEFINES[@]}" 2>&1 | tee build.log
 
       - name: Dump build log on failure
@@ -337,7 +340,7 @@ jobs:
         run: |
           APK_DIR=build/app/outputs/flutter-apk
           ls -la "$APK_DIR"
-          APK_FILE=$(find "$APK_DIR" -maxdepth 1 -name '*debug*.apk' | head -n 1)
+          APK_FILE=$(find "$APK_DIR" -maxdepth 1 -name "*${BUILD_MODE}*.apk" | head -n 1)
           if [ -z "$APK_FILE" ]; then
             echo "Nessun APK trovato in $APK_DIR"
             exit 1
@@ -358,6 +361,7 @@ jobs:
               echo "package=com.kairete.app"
             fi
             echo "firebase_disabled=${SKIP_FIREBASE}"
+            echo "build_mode=${BUILD_MODE}"
             echo "sha=${{ github.sha }}"
             echo "size=${SIZE}"
             echo "built=${{ github.run_id }}"
@@ -368,14 +372,14 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.APK_BASENAME }}-debug-${{ env.BUILD_LABEL }}
+          name: ${{ env.APK_BASENAME }}-${{ env.BUILD_MODE }}-${{ env.BUILD_LABEL }}
           path: |
             ${{ env.APK_BASENAME }}-debug.apk
             ${{ env.APK_BASENAME }}-${{ env.BUILD_LABEL }}.apk
             ${{ env.VERSION_FILE }}
 
       - name: Publish GitHub Release (hub)
-        if: github.event_name != 'pull_request' && github.ref != 'refs/heads/fix/ms95-comment-layout' && github.ref != 'refs/heads/fix/ms96-tenant-feed-performance' && env.APP_VARIANT == 'hub'
+        if: github.event_name != 'pull_request' && github.ref != 'refs/heads/fix/ms95-comment-layout' && github.ref != 'refs/heads/fix/ms96-tenant-feed-performance' && github.ref != 'refs/heads/fix/ms98-startup-performance' && env.APP_VARIANT == 'hub'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
@@ -434,7 +438,7 @@ jobs:
             ${{ env.VERSION_FILE }}
 
       - name: Publish GitHub Release (La Grande Italia test without Firebase)
-        if: github.event_name != 'pull_request' && github.ref != 'refs/heads/fix/ms95-comment-layout' && github.ref != 'refs/heads/fix/ms96-tenant-feed-performance' && env.APP_VARIANT == 'la_grande_italia' && env.SKIP_FIREBASE == 'true'
+        if: github.event_name != 'pull_request' && github.ref != 'refs/heads/fix/ms95-comment-layout' && github.ref != 'refs/heads/fix/ms96-tenant-feed-performance' && github.ref != 'refs/heads/fix/ms98-startup-performance' && env.APP_VARIANT == 'la_grande_italia' && env.SKIP_FIREBASE == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: la-grande-italia-test

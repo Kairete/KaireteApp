@@ -168,6 +168,7 @@ class ForumThreadListPage extends StatelessWidget {
     BlogEntry entry,
   ) {
     return BlogFeedCard(
+      key: ValueKey('forum-blog-${entry.blogEntryId}'),
       entry: entry,
       onOpen: () => controller.openBlogDetail(entry),
       onComment: () => controller.openBlogDetail(entry),
@@ -212,6 +213,7 @@ class ForumThreadListPage extends StatelessWidget {
     ForumThread thread,
   ) {
     return ThreadFeedCard(
+      key: ValueKey('forum-thread-${thread.threadId}'),
       thread: thread,
       forumTitle: forumTitle,
       onOpen: () => controller.openDetail(thread),

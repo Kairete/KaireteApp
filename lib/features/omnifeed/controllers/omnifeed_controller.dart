@@ -295,7 +295,7 @@ class OmnifeedController extends GetxController with AppWidgetsListMixin {
               sort: _feedSort,
               feedFilter: _tenantFeedFilter,
               page: 1,
-              limit: 40,
+              limit: AppConfig.isTenantApp ? 20 : 40,
               acpTab: acpTab,
             )
             .timeout(
@@ -375,7 +375,7 @@ class OmnifeedController extends GetxController with AppWidgetsListMixin {
             sort: _feedSort,
             feedFilter: _tenantFeedFilter,
             page: nextPage,
-            limit: 40,
+            limit: AppConfig.isTenantApp ? 20 : 40,
           )
           .timeout(
         const Duration(seconds: 25),

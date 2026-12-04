@@ -89,6 +89,11 @@ class ForumService {
   }
 
   Future<List<ForumThread>> fetchThreads(int forumId) async {
+    final threads = await fetchRawThreads(forumId);
+    return enrichThreads(threads);
+  }
+
+  Future<List<ForumThread>> fetchRawThreads(int forumId) async {
     await AppApi.instance.applySession();
     final json = await _api.get(
       '${ApiPaths.forums}$forumId/threads',
@@ -97,13 +102,20 @@ class ForumService {
         'order': 'last_post_date',
         'direction': 'desc',
         'with': 'FirstPost',
+        'kairete_with_first_post': 1,
       },
     );
     _throwIfError(json);
-    final threads = ForumThreadsPage.fromJson(json).threads;
+    return ForumThreadsPage.fromJson(json).threads;
+  }
+
+  Future<List<ForumThread>> enrichThreads(List<ForumThread> threads) async {
+    final pinnedFuture = _pinHighlightedThreads(threads);
     final hydrated = await _hydrateFirstPostPreviews(threads);
     final withPreviews = await _hydrateLinkPreviews(hydrated);
-    return _pinHighlightedThreads(withPreviews);
+    final byId = {for (final thread in withPreviews) thread.threadId: thread};
+    final pinned = await pinnedFuture;
+    return [for (final thread in pinned) byId[thread.threadId] ?? thread];
   }
 
   /// Blog collegato al forum (se configurato dall'admin nelle impostazioni blog).
@@ -130,28 +142,39 @@ class ForumService {
   }
 
   /// Discussioni forum + articoli del blog collegato, ordinati per data.
-  Future<List<ForumFeedItem>> fetchForumFeed(int forumId) async {
-    final threadsFuture = fetchThreads(forumId);
-    final linkedFuture = fetchLinkedBlog(forumId);
+  Future<List<ForumFeedItem>> fetchForumFeed(
+    int forumId, {
+    void Function(List<ForumFeedItem>)? onProgress,
+  }) async {
+    final rawFuture = fetchRawThreads(forumId);
+    final blogsFuture = _fetchLinkedEntries(forumId);
+    final raw = await rawFuture;
+    onProgress?.call(_mergeForumFeed(raw, const []));
+    final threads = await enrichThreads(raw);
+    onProgress?.call(_mergeForumFeed(threads, const []));
+    final blogs = await blogsFuture;
+    return _mergeForumFeed(threads, blogs);
+  }
 
-    final threads = await threadsFuture;
-    final linked = await linkedFuture;
-
-    final items = <ForumFeedItem>[
-      for (final t in threads) ForumFeedItem.thread(t),
-    ];
-
-    if (linked != null) {
-      try {
-        final entries = await BlogService().fetchEntries(blogId: linked.blogId);
-        for (final entry in entries) {
-          items.add(ForumFeedItem.blog(entry));
-        }
-      } catch (_) {
-        // Lista forum resta utilizzabile anche se il merge blog fallisce.
-      }
+  Future<List<ForumFeedItem>> _fetchLinkedEntries(int forumId) async {
+    try {
+      final linked = await fetchLinkedBlog(forumId);
+      if (linked == null) return const [];
+      final entries = await BlogService().fetchEntries(blogId: linked.blogId);
+      return [for (final entry in entries) ForumFeedItem.blog(entry)];
+    } catch (_) {
+      return const [];
     }
+  }
 
+  List<ForumFeedItem> _mergeForumFeed(
+    List<ForumThread> threads,
+    List<ForumFeedItem> blogs,
+  ) {
+    final items = [
+      for (final thread in threads) ForumFeedItem.thread(thread),
+      ...blogs,
+    ];
     items.sort((a, b) => b.sortDate.compareTo(a.sortDate));
     return items;
   }

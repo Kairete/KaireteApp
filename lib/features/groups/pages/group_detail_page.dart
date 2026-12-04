@@ -430,9 +430,23 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
         )),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-          child: Text(
-            post.messagePlainText,
-            style: const TextStyle(fontSize: 15, height: 1.35),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (post.messagePlainText.isNotEmpty)
+                Text(
+                  post.messagePlainText,
+                  style: const TextStyle(fontSize: 15, height: 1.35),
+                ),
+              if (post.attachments.isNotEmpty)
+                FeedCardFullWidthImages(
+                  key: ValueKey('group-images-${post.groupPostId}'),
+                  imageUrls: post.attachments
+                      .map((attachment) => attachment.displayImageUrl)
+                      .whereType<String>()
+                      .toList(),
+                ),
+            ],
           ),
         ),
       ),

@@ -184,6 +184,9 @@ class ForumThread {
   }
 
   factory ForumThread.fromJson(Map<String, dynamic> json) {
+    final firstPost = json['FirstPost'] is Map<String, dynamic>
+        ? json['FirstPost'] as Map<String, dynamic>
+        : null;
     final forum = json['Forum'];
     String? forumTitle;
     if (forum is Map<String, dynamic>) {
@@ -213,15 +216,15 @@ class ForumThread {
             ),
       forumTitle: forumTitle,
       viewUrl: json['view_url']?.toString(),
-      canReact: json['can_react'] as bool? ?? true,
+      canReact: firstPost?['can_react'] as bool? ?? json['can_react'] as bool? ?? true,
       tags: parseTags(json),
       attachments: parseAttachments(json['Attachments']) +
           parseAttachments(json['FirstPost'] is Map
               ? (json['FirstPost'] as Map)['Attachments']
               : null),
       linkPreviews: FeedLinkPreviewData.listFromJson(json['link_previews']),
-      canEdit: json['can_edit'] as bool? ?? false,
-      canDelete: json['can_delete'] as bool? ?? json['can_soft_delete'] as bool? ?? false,
+      canEdit: firstPost?['can_edit'] as bool? ?? json['can_edit'] as bool? ?? false,
+      canDelete: firstPost?['can_delete'] as bool? ?? firstPost?['can_soft_delete'] as bool? ?? json['can_delete'] as bool? ?? json['can_soft_delete'] as bool? ?? false,
     );
   }
 
