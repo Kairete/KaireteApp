@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:get/get.dart';
 import 'package:kairete/core/api/xenforo_api.dart';
+import 'package:kairete/core/api/app_api.dart';
 import 'package:kairete/core/utils/app_toast.dart';
 import 'package:kairete/features/app_widgets/utils/app_widget_placements.dart';
 import 'package:kairete/features/app_widgets/utils/app_widgets_list_mixin.dart';
@@ -36,6 +37,15 @@ class ForumThreadListController extends GetxController with AppWidgetsListMixin 
   final isWatched = false.obs;
   final canWatch = true.obs;
   final watchLoading = false.obs;
+  int _loadGeneration = 0;
+  bool _closed = false;
+
+  @override
+  void onClose() {
+    _closed = true;
+    _loadGeneration++;
+    super.onClose();
+  }
 
   @override
   void onInit() {
@@ -76,28 +86,51 @@ class ForumThreadListController extends GetxController with AppWidgetsListMixin 
   }
 
   Future<void> loadThreads() async {
+    final generation = ++_loadGeneration;
+    bool active() => !_closed && generation == _loadGeneration;
+    final sessionUser = AppApi.instance.activeUserId;
+    bool valid() => active() && AppApi.instance.activeUserId == sessionUser;
     isLoading.value = true;
     errorMessage.value = '';
     try {
-      items.value = await _service
-          .fetchForumFeed(forumId)
-          .timeout(const Duration(seconds: 25));
+      final result = await _service.fetchForumFeed(
+        forumId,
+        onProgress: (partial) {
+          if (valid() && partial.isNotEmpty) items.value = partial;
+        },
+      ).timeout(const Duration(seconds: 25));
+      if (!valid()) return;
+      items.value = result;
+      unawaited(_loadSecondaryWidgets());
+    } on TimeoutException {
+      if (!valid()) return;
+      errorMessage.value =
+          'Il caricamento impiega troppo tempo. Controlla la rete e riprova.';
+    } on ForumException catch (e) {
+      if (!valid()) return;
+      errorMessage.value = e.message;
+    } on DioException catch (e) {
+      if (!valid()) return;
+      errorMessage.value = XenforoApi.connectionMessage(e);
+    } catch (_) {
+      if (valid()) errorMessage.value = 'Impossibile caricare le discussioni.';
+    } finally {
+      if (active()) {
+        _loadGeneration++;
+        isLoading.value = false;
+      }
+    }
+  }
+
+  Future<void> _loadSecondaryWidgets() async {
+    try {
       await loadAppWidgets(
         AppWidgetPlacements.forumThreads,
         contextId: forumId,
         forceRefresh: true,
       );
-    } on TimeoutException {
-      errorMessage.value =
-          'Il caricamento impiega troppo tempo. Controlla la rete e riprova.';
-    } on ForumException catch (e) {
-      errorMessage.value = e.message;
-    } on DioException catch (e) {
-      errorMessage.value = XenforoApi.connectionMessage(e);
     } catch (_) {
-      errorMessage.value = 'Impossibile caricare le discussioni.';
-    } finally {
-      isLoading.value = false;
+      // Optional widgets must not fail the discussion list.
     }
   }
 
