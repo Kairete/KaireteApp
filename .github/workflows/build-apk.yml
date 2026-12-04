@@ -294,7 +294,7 @@ jobs:
           PY
 
       - name: Verify media, newsfeed and group nested replies
-        run: flutter test test/media_nested_replies_test.dart test/newsfeed_group_nested_replies_test.dart test/tenant_feed_scope_filters_test.dart test/feed_comment_actions_inline_test.dart test/blog_vip_link_test.dart test/blog_vip_offers_service_test.dart test/tenant_group_media_dedup_test.dart test/blog_continue_group_reaction_ui_test.dart test/feed_blog_preview_reaction_ui_test.dart test/feed_image_carousel_test.dart
+        run: flutter test test/media_nested_replies_test.dart test/newsfeed_group_nested_replies_test.dart test/tenant_feed_scope_filters_test.dart test/feed_comment_actions_inline_test.dart test/blog_vip_link_test.dart test/blog_vip_offers_service_test.dart test/tenant_group_media_dedup_test.dart test/blog_continue_group_reaction_ui_test.dart test/feed_blog_preview_reaction_ui_test.dart test/feed_image_carousel_test.dart test/forum_first_post_preview_test.dart
 
       - name: Build test APK (arm64)
         run: |

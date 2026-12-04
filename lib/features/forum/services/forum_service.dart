@@ -102,6 +102,7 @@ class ForumService {
         'order': 'last_post_date',
         'direction': 'desc',
         'with': 'FirstPost',
+        'kairete_with_first_post': 1,
       },
     );
     _throwIfError(json);
