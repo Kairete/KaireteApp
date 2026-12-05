@@ -519,6 +519,7 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
               avatarUrl: comment.author?.avatarUrl,
               dateLabel: formatFeedCommentDate(comment.commentDate),
               message: comment.messagePlainText,
+              messageHtml: comment.messageParsed,
               likeCount: comment.reactionScore,
               visitorReactionId: comment.visitorReactionId,
               canReply: nestedCommentCanReply(depth),
