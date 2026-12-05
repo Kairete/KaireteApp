@@ -195,6 +195,7 @@ class _NestedCommentTile extends StatelessWidget {
     final message = FeedCommentDisplay.formatNestedReplyDisplay(
       comment.message,
       isNested: isNestedReply,
+      preserveFormatting: true,
     );
     final messageHtml = isNestedReply
         ? null
