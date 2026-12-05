@@ -1,3 +1,4 @@
+import 'package:kairete/core/utils/content_markup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
 import 'package:kairete/core/theme/app_theme.dart';
@@ -26,7 +27,7 @@ class ThreadPostBody extends StatelessWidget {
         : thread.messagePlainText?.trim().isNotEmpty == true
             ? thread.messagePlainText!
             : '';
-    final html = htmlSource ?? '<p>$plain</p>';
+    final html = ContentMarkup.resolve(htmlSource, plain);
     final previews = (post?.linkPreviews.isNotEmpty == true)
         ? post!.linkPreviews
         : thread.linkPreviews;
