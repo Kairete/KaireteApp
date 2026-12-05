@@ -1,3 +1,4 @@
+import 'package:kairete/core/utils/content_markup.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
@@ -866,7 +867,9 @@ class FeedCommentTile extends StatelessWidget {
     final bodyFontSize = compactDense ? 13.0 : 14.0;
     final bodyLineHeight = compactDense ? 1.3 : 1.35;
     final useHtml =
-        message.trim().isEmpty && messageHtml?.trim().isNotEmpty == true;
+        ContentMarkup.hasBbCode(message) ||
+        (messageHtml?.trim().isNotEmpty == true &&
+            (message.trim().isEmpty || RegExp(r'<(?:strong|b|em|i|u|s|a|img|blockquote|ul|ol|pre|span)\b', caseSensitive: false).hasMatch(messageHtml!)));
     final bodyStyle = TextStyle(
       fontSize: bodyFontSize,
       height: bodyLineHeight,
@@ -891,7 +894,7 @@ class FeedCommentTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Html(
-                data: messageHtml!,
+                data: ContentMarkup.resolve(messageHtml, message),
                 style: {
                   'body': Style(
                     margin: Margins.zero,
