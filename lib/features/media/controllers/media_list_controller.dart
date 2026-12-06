@@ -93,18 +93,14 @@ class MediaListController extends GetxController with AppWidgetsListMixin {
                 categoryId: filterCategoryId,
               )
               .timeout(const Duration(seconds: 25));
-      final groups = <int, List<String>>{};
-      try {
-        groups.addAll(await _service.fetchCarouselMap(list).timeout(const Duration(seconds: 8)));
-      } catch (_) {
-        // Older backend or network failure: preserve every visible media.
-      }
+      // A failed canonical lookup must not silently split existing carousels.
+      final groups = await _service.fetchCarouselMap(list).timeout(const Duration(seconds: 20));
       final seen = <String>{};
-      carouselUrls.assignAll(groups);
+      carouselUrls.assignAll({for (final entry in groups.entries) entry.key: entry.value.urls});
       items.value = list.where((item) {
-        final urls = groups[item.mediaId];
-        if (urls == null || urls.length < 2) return true;
-        return seen.add(urls.join('\n'));
+        final group = groups[item.mediaId];
+        if (group == null) return true;
+        return seen.add(group.key);
       }).toList();
       await loadAppWidgets(
         AppWidgetPlacements.mediaList,

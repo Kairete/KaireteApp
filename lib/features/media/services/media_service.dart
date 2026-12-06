@@ -55,8 +55,8 @@ class MediaService {
   }
 
   /// Canonical carousel membership, resolved by the server, not by text.
-  Future<Map<int, List<String>>> fetchCarouselMap(List<MediaItem> items) async {
-    final result = <int, List<String>>{};
+  Future<Map<int, ({String key, List<String> urls})>> fetchCarouselMap(List<MediaItem> items) async {
+    final result = <int, ({String key, List<String> urls})>{};
     final ids = items.map((item) => item.mediaId).where((id) => id > 0).toSet().toList();
     for (var start = 0; start < ids.length; start += 100) {
       final end = start + 100 < ids.length ? start + 100 : ids.length;
@@ -66,6 +66,8 @@ class MediaService {
       final groups = json['groups'];
       if (groups is! List) continue;
       for (final group in groups.whereType<Map>()) {
+        final key = group['key']?.toString() ?? '';
+        if (key.isEmpty) continue;
         final images = group['images'];
         if (images is! List) continue;
         final urls = <String>[];
@@ -75,12 +77,12 @@ class MediaService {
           final url = image['url']?.toString() ?? '';
           if (id > 0 && url.isNotEmpty && !members.contains(id)) {
             members.add(id);
-            urls.add(url);
+            if (!urls.contains(url)) urls.add(url);
           }
         }
         if (members.length < 2) continue;
         for (final id in members) {
-          result[id] = urls;
+          result[id] = (key: key, urls: urls);
         }
       }
     }
