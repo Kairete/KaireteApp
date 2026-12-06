@@ -1,3 +1,4 @@
+import 'package:kairete/core/utils/content_markup.dart';
 import 'package:kairete/core/utils/json_parse.dart';
 import 'package:kairete/features/feed/models/author_signature_fields.dart';
 
@@ -190,8 +191,8 @@ class BlogEntry {
 
   String get previewBody {
     final plain = messagePlainText?.trim();
-    if (plain != null && plain.isNotEmpty) return plain;
-    return _stripHtml(messageParsed);
+    if (plain != null && plain.isNotEmpty) return ContentMarkup.preview(plain);
+    return ContentMarkup.preview(_stripHtml(messageParsed));
   }
 
   bool get previewHasMoreVisible {

@@ -1,3 +1,4 @@
+import 'package:kairete/core/utils/content_markup.dart';
 import 'package:flutter/material.dart';
 import 'package:kairete/core/models/feed_attachment.dart';
 import 'package:kairete/core/utils/json_parse.dart';
@@ -327,7 +328,7 @@ class OmnifeedItem {
   }
 
   String get listPreviewBody {
-    var body = displayBody;
+    var body = ContentMarkup.preview(displayBody);
     if (body.isEmpty) return '';
     for (final preview in linkPreviews) {
       if (preview.url.isEmpty) continue;
@@ -341,7 +342,7 @@ class OmnifeedItem {
 
   bool get previewHasMore {
     if (isPaidContent && !canViewFull) return true;
-    final body = displayBody;
+    final body = ContentMarkup.preview(displayBody);
     if (body.isEmpty) return contentType == 'xfmg_media';
     return body.length >= 280;
   }
