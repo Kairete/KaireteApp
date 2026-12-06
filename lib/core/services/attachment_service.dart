@@ -59,6 +59,14 @@ class AttachmentService {
     return AttachmentSession(key: key, hash: hash, type: type, context: context);
   }
 
+  Future<AttachmentSession> uploadGroupFiles({
+    required int groupId,
+    required List<({String path, String filename})> files,
+  }) => uploadFiles(
+    session: AttachmentSession(key: '', hash: '', type: 'ksg_group_post', context: {'group_id': groupId}),
+    files: files,
+  );
+
   Future<AttachmentSession> uploadProfileFiles({
     required int profileUserId,
     required List<({String path, String filename})> files,

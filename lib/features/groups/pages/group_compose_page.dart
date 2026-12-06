@@ -1,3 +1,5 @@
+import 'package:kairete/core/services/attachment_service.dart';
+import 'package:kairete/core/utils/attachment_picker.dart' as attach_pick;
 import 'package:flutter/material.dart';
 import 'package:kairete/core/utils/app_toast.dart';
 import 'package:kairete/features/groups/services/groups_service.dart';
@@ -15,6 +17,19 @@ class _GroupComposePageState extends State<GroupComposePage> {
   final _ctrl = TextEditingController();
   final _service = GroupsService();
   bool _sending = false;
+  final _files = <({String path, String filename})>[];
+
+  Future<void> _pick() async {
+    final files = await attach_pick.pickAttachments(allowMultiple: true);
+    if (!mounted || _sending) return;
+    setState(() {
+      for (final file in files) {
+        if (!_files.any((f) => f.path == file.path)) {
+          _files.add((path: file.path, filename: file.displayName));
+        }
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -24,13 +39,17 @@ class _GroupComposePageState extends State<GroupComposePage> {
 
   Future<void> _publish() async {
     final text = _ctrl.text.trim();
-    if (text.isEmpty || _sending) return;
+    if ((text.isEmpty && _files.isEmpty) || _sending) return;
 
     setState(() => _sending = true);
     try {
-      await _service.createPost(groupId: widget.groupId, message: text);
+      final session = _files.isEmpty ? null : await AttachmentService().uploadGroupFiles(groupId: widget.groupId, files: _files);
+      if (session != null && session.key.isEmpty) throw AttachmentException('Sessione allegati non valida.');
+      await _service.createPost(groupId: widget.groupId, message: text, attachmentKey: session?.key ?? '', attachmentCount: _files.length);
       if (!mounted) return;
       Navigator.of(context).pop(true);
+    } on AttachmentException catch (e) {
+      AppToast.error(e.message);
     } on GroupsException catch (e) {
       AppToast.error(e.message);
     } catch (_) {
@@ -42,7 +61,7 @@ class _GroupComposePageState extends State<GroupComposePage> {
 
   @override
   Widget build(BuildContext context) {
-    final canSend = _ctrl.text.trim().isNotEmpty;
+    final canSend = _ctrl.text.trim().isNotEmpty || _files.isNotEmpty;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Nuovo post'),
@@ -55,17 +74,23 @@ class _GroupComposePageState extends State<GroupComposePage> {
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),
-        child: TextField(
+        child: Column(children: [
+          Expanded(child: TextField(
           controller: _ctrl,
           autofocus: true,
-          maxLines: 12,
+          maxLines: null,
+          expands: true,
+          enabled: !_sending,
           onChanged: (_) => setState(() {}),
           decoration: const InputDecoration(
             hintText: 'Scrivi qualcosa…',
             alignLabelWithHint: true,
             border: InputBorder.none,
           ),
-        ),
+        )),
+        Wrap(children: [for (final file in _files) Chip(label: Text(file.filename), onDeleted: _sending ? null : () => setState(() => _files.remove(file)))]),
+        OutlinedButton.icon(onPressed: _sending ? null : _pick, icon: const Icon(Icons.attach_file), label: const Text('Aggiungi allegati')),
+        ]),
       ),
     );
   }

@@ -45,6 +45,13 @@ class OmnifeedComposeController extends GetxController {
   }
 
   void addAttachment(String path, String displayName) {
+    if (_attachmentPaths.containsValue(path)) return;
+    final original = displayName;
+    var suffix = 2;
+    while (_attachmentPaths.containsKey(displayName)) {
+      displayName = '$suffix-$original';
+      suffix++;
+    }
     _attachmentPaths[displayName] = path;
     if (!pendingAttachments.contains(displayName)) {
       pendingAttachments.add(displayName);
@@ -59,13 +66,6 @@ class OmnifeedComposeController extends GetxController {
   }
 
   Future<void> pickAttachments() async {
-    if (_isTenantGroupCompose) {
-      Get.snackbar(
-        'Allegati',
-        'Nel feed community puoi pubblicare solo testo per ora.',
-      );
-      return;
-    }
     final files = await attach_pick.pickAttachments(allowMultiple: true);
     for (final file in files) {
       addAttachment(file.path, file.displayName);
@@ -74,14 +74,25 @@ class OmnifeedComposeController extends GetxController {
 
   Future<void> publish() async {
     final text = messageCtrl.text.trim();
-    if (text.isEmpty && pendingAttachments.isEmpty) return;
+    if (isSending.value || (text.isEmpty && pendingAttachments.isEmpty)) return;
 
     isSending.value = true;
     try {
       if (_isTenantGroupCompose) {
+        final uploads = [
+          for (final name in pendingAttachments)
+            (path: _attachmentPaths[name]!, filename: name),
+        ];
+        final groupId = TenantScope.groupId;
+        final session = uploads.isEmpty ? null : await _attachments.uploadGroupFiles(groupId: groupId, files: uploads);
+        if (session != null && session.key.isEmpty) {
+          throw AttachmentException('Sessione allegati non valida.');
+        }
         await _groups.createPost(
-          groupId: TenantScope.groupId,
-          message: text.isEmpty ? ' ' : text,
+          groupId: groupId,
+          message: text,
+          attachmentKey: session?.key ?? '',
+          attachmentCount: uploads.length,
         );
         Get.back();
         return;
@@ -90,6 +101,9 @@ class OmnifeedComposeController extends GetxController {
       String attachmentKey = '';
       String attachmentHash = '';
       final userId = _profileUserId;
+      if (pendingAttachments.isNotEmpty && (userId == null || userId <= 0)) {
+        throw AttachmentException('Sessione utente non valida.');
+      }
       if (pendingAttachments.isNotEmpty && userId != null && userId > 0) {
         final uploads = <({String path, String filename})>[];
         for (final name in pendingAttachments) {

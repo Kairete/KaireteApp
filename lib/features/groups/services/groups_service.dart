@@ -217,11 +217,13 @@ class GroupsService {
   Future<void> createPost({
     required int groupId,
     required String message,
+    String attachmentKey = '',
+    int attachmentCount = 0,
   }) async {
     await AppApi.instance.applySession();
     final json = await _api.post(
       '${ApiPaths.socialGroups}$groupId/posts/',
-      body: {'message': message},
+      body: {'message': message, if (attachmentKey.isNotEmpty) 'attachment_key': attachmentKey, if (attachmentCount > 0) 'attachment_count': attachmentCount},
     );
     _throwIfError(json);
   }
