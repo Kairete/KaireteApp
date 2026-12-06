@@ -144,6 +144,12 @@ class AttachmentService {
           filename: file.filename,
         );
         _throwIfError(json);
+        if (json['attachment'] is! Map) {
+          throw AttachmentException('Immagine ${i + 1} non confermata dal server.');
+        }
+      }
+      if (key.isEmpty) {
+        throw AttachmentException('Chiave allegati non valida.');
       }
     }
 
@@ -189,11 +195,13 @@ class AttachmentService {
   }) async {
     final fields = {
       ..._sessionFields(session),
+      'key': session.key,
       'attachment_key': session.key,
     };
     return _api.postMultipart(
       ApiPaths.attachments,
       fields: fields,
+      query: {'key': session.key},
       files: {
         'attachment': MultipartFile.fromFileSync(filePath, filename: filename),
       },
