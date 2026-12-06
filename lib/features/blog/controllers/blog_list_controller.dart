@@ -1,3 +1,4 @@
+import 'package:kairete/features/blog/utils/blog_change_signal.dart';
 import 'dart:async';
 
 import 'package:dio/dio.dart';
@@ -34,9 +35,18 @@ class BlogListController extends GetxController with AppWidgetsListMixin {
   final canWatch = true.obs;
   final watchLoading = false.obs;
 
+  Worker? _blogChangeWorker;
+
+  @override
+  void onClose() {
+    _blogChangeWorker?.dispose();
+    super.onClose();
+  }
+
   @override
   void onInit() {
     super.onInit();
+    _blogChangeWorker = ever(BlogChangeSignal.revision, (_) => loadEntries());
     loadEntries();
     if (filterBlogId != null) {
       loadBlogProfile();

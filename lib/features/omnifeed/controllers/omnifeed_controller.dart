@@ -1,3 +1,4 @@
+import 'package:kairete/features/blog/utils/blog_change_signal.dart';
 import 'dart:async';
 
 import 'package:dio/dio.dart';
@@ -94,9 +95,18 @@ class OmnifeedController extends GetxController with AppWidgetsListMixin {
     return sortMode.value;
   }
 
+  Worker? _blogChangeWorker;
+
+  @override
+  void onClose() {
+    _blogChangeWorker?.dispose();
+    super.onClose();
+  }
+
   @override
   void onInit() {
     super.onInit();
+    _blogChangeWorker = ever(BlogChangeSignal.revision, (_) => loadFeed());
     loadFeed();
   }
 
@@ -553,7 +563,6 @@ class OmnifeedController extends GetxController with AppWidgetsListMixin {
   Future<bool> openBlogCompose() async {
     final created = await Get.to<bool>(() => const BlogComposePage());
     if (created == true) {
-      await loadFeed();
       return true;
     }
     return false;

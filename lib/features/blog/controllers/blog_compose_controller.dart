@@ -1,3 +1,4 @@
+import 'package:kairete/features/blog/utils/blog_change_signal.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:kairete/core/services/attachment_service.dart';
@@ -171,6 +172,7 @@ class BlogComposeController extends GetxController {
         );
       }
       Get.back(result: true);
+      BlogChangeSignal.notify();
     } on BlogException catch (e) {
       Get.snackbar('Errore', e.message);
     } on AttachmentException catch (e) {
