@@ -11,6 +11,7 @@ class MediaFeedCard extends StatelessWidget {
   const MediaFeedCard({
     super.key,
     required this.item,
+    this.carouselUrls = const [],
     this.showAlbumInHeader = true,
     this.onOpen,
     this.onComment,
@@ -26,6 +27,7 @@ class MediaFeedCard extends StatelessWidget {
   });
 
   final MediaItem item;
+  final List<String> carouselUrls;
   final bool showAlbumInHeader;
   final VoidCallback? onOpen;
   final VoidCallback? onComment;
@@ -72,10 +74,10 @@ class MediaFeedCard extends StatelessWidget {
               ),
               if (item.heroImageUrl != null || item.isPlayable) ...[
                 const SizedBox(height: 8),
-                MediaThumbnail(
-                  item: item,
-                  onTap: onThumbnailTap ?? onOpen,
-                ),
+                if (carouselUrls.length > 1)
+                  FeedCardFullWidthImages(imageUrls: carouselUrls, onTap: onOpen)
+                else
+                  MediaThumbnail(item: item, onTap: onThumbnailTap ?? onOpen),
               ],
               if (item.listPreviewBody.isNotEmpty) ...[
                 const SizedBox(height: 8),

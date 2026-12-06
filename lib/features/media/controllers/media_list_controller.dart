@@ -27,6 +27,7 @@ class MediaListController extends GetxController with AppWidgetsListMixin {
   final MediaService _service = MediaService();
 
   final items = <MediaItem>[].obs;
+  final carouselUrls = <int, List<String>>{}.obs;
   final isLoading = false.obs;
   final errorMessage = ''.obs;
   final albumProfile = Rxn<MediaAlbumProfile>();
@@ -92,7 +93,19 @@ class MediaListController extends GetxController with AppWidgetsListMixin {
                 categoryId: filterCategoryId,
               )
               .timeout(const Duration(seconds: 25));
-      items.value = list;
+      final groups = <int, List<String>>{};
+      try {
+        groups.addAll(await _service.fetchCarouselMap(list).timeout(const Duration(seconds: 8)));
+      } catch (_) {
+        // Older backend or network failure: preserve every visible media.
+      }
+      final seen = <String>{};
+      carouselUrls.assignAll(groups);
+      items.value = list.where((item) {
+        final urls = groups[item.mediaId];
+        if (urls == null || urls.length < 2) return true;
+        return seen.add(urls.join('\n'));
+      }).toList();
       await loadAppWidgets(
         AppWidgetPlacements.mediaList,
         contextId: filterAlbumId ?? filterCategoryId,

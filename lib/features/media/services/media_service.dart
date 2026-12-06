@@ -54,6 +54,39 @@ class MediaService {
     return _pinHighlightedMedia(items, albumId: albumId);
   }
 
+  /// Canonical carousel membership, resolved by the server, not by text.
+  Future<Map<int, List<String>>> fetchCarouselMap(List<MediaItem> items) async {
+    final result = <int, List<String>>{};
+    final ids = items.map((item) => item.mediaId).where((id) => id > 0).toSet().toList();
+    for (var start = 0; start < ids.length; start += 100) {
+      final end = start + 100 < ids.length ? start + 100 : ids.length;
+      final json = await _api.get('${ApiPaths.kaireteMedia}carousel-map',
+          query: {'ids': ids.sublist(start, end).join(',')});
+      _throwIfError(json);
+      final groups = json['groups'];
+      if (groups is! List) continue;
+      for (final group in groups.whereType<Map>()) {
+        final images = group['images'];
+        if (images is! List) continue;
+        final urls = <String>[];
+        final members = <int>[];
+        for (final image in images.whereType<Map>()) {
+          final id = int.tryParse(image['media_id'].toString()) ?? 0;
+          final url = image['url']?.toString() ?? '';
+          if (id > 0 && url.isNotEmpty && !members.contains(id)) {
+            members.add(id);
+            urls.add(url);
+          }
+        }
+        if (members.length < 2) continue;
+        for (final id in members) {
+          result[id] = urls;
+        }
+      }
+    }
+    return result;
+  }
+
   /// Tutti i media in un album (qualsiasi autore), non solo quelli dell'utente loggato.
   Future<List<MediaItem>> fetchAlbumMedia({
     required int albumId,

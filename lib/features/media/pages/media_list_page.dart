@@ -68,6 +68,7 @@ class MediaListPage extends StatelessWidget {
     Widget buildCard(MediaItem item) {
       return MediaFeedCard(
         item: item,
+        carouselUrls: controller.carouselUrls[item.mediaId] ?? const [],
         showAlbumInHeader: !isAlbumView,
         onOpen: () => controller.openDetail(item),
         onComment: () => controller.openDetail(item),
