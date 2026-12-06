@@ -1,3 +1,4 @@
+import 'package:kairete/core/utils/content_markup.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -867,7 +868,7 @@ class FeedCommentTile extends StatelessWidget {
     final bodyFontSize = compactDense ? 13.0 : 14.0;
     final bodyLineHeight = 1.1;
     final useHtml =
-        message.trim().isEmpty && messageHtml?.trim().isNotEmpty == true;
+        ContentMarkup.hasBbCode(message) || (messageHtml?.trim().isNotEmpty == true && (message.trim().isEmpty || RegExp(r'<(?:strong|b|em|i|u|s|a|img|blockquote|ul|ol|pre|span)\b', caseSensitive: false).hasMatch(messageHtml!)));
     final bodyStyle = TextStyle(
       fontSize: bodyFontSize,
       height: bodyLineHeight,
@@ -892,7 +893,7 @@ class FeedCommentTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Html(
-                data: messageHtml!,
+                data: ContentMarkup.resolve(messageHtml, message),
                 style: {
                   'body': Style(
                     margin: Margins.zero,

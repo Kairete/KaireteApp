@@ -1,3 +1,4 @@
+import 'package:kairete/core/utils/content_markup.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
@@ -14,9 +15,7 @@ class BlogEntryBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final thumbnail = entry.thumbnailUrl;
-    final html = entry.messageParsed?.trim().isNotEmpty == true
-        ? entry.messageParsed!
-        : '<p>${entry.messagePlainText ?? ''}</p>';
+    final html = ContentMarkup.resolve(entry.messageParsed, entry.messagePlainText);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),

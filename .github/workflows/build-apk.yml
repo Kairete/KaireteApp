@@ -62,7 +62,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, master, 'fix/ms95-comment-layout', 'fix/ms96-tenant-feed-performance', 'fix/ms98-startup-performance']
+    branches: [main, master, 'fix/ms95-comment-layout', 'fix/ms96-tenant-feed-performance', 'fix/ms98-startup-performance', 'ms104-from-ms103']
 
 permissions:
   contents: write
@@ -153,7 +153,7 @@ jobs:
             exit 1
           fi
           BUILD_MODE=debug
-          if [ "$GITHUB_REF" = "refs/heads/fix/ms98-startup-performance" ]; then BUILD_MODE=profile; fi
+          if [ "$GITHUB_REF" = "refs/heads/fix/ms98-startup-performance" ] || [ "$GITHUB_REF" = "refs/heads/ms104-from-ms103" ]; then BUILD_MODE=profile; fi
           echo "BUILD_MODE=$BUILD_MODE" >> "$GITHUB_ENV"
           echo "APP_VARIANT=$VARIANT" >> "$GITHUB_ENV"
           echo "TENANT_ID=$TENANT_ID" >> "$GITHUB_ENV"
@@ -379,7 +379,7 @@ jobs:
             ${{ env.VERSION_FILE }}
 
       - name: Publish GitHub Release (hub)
-        if: github.event_name != 'pull_request' && github.ref != 'refs/heads/fix/ms95-comment-layout' && github.ref != 'refs/heads/fix/ms96-tenant-feed-performance' && github.ref != 'refs/heads/fix/ms98-startup-performance' && env.APP_VARIANT == 'hub'
+        if: github.event_name != 'pull_request' && github.ref != 'refs/heads/fix/ms95-comment-layout' && github.ref != 'refs/heads/fix/ms96-tenant-feed-performance' && github.ref != 'refs/heads/fix/ms98-startup-performance' && github.ref != 'refs/heads/ms104-from-ms103' && env.APP_VARIANT == 'hub'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
@@ -438,7 +438,7 @@ jobs:
             ${{ env.VERSION_FILE }}
 
       - name: Publish GitHub Release (La Grande Italia test without Firebase)
-        if: github.event_name != 'pull_request' && github.ref != 'refs/heads/fix/ms95-comment-layout' && github.ref != 'refs/heads/fix/ms96-tenant-feed-performance' && github.ref != 'refs/heads/fix/ms98-startup-performance' && env.APP_VARIANT == 'la_grande_italia' && env.SKIP_FIREBASE == 'true'
+        if: github.event_name != 'pull_request' && github.ref != 'refs/heads/fix/ms95-comment-layout' && github.ref != 'refs/heads/fix/ms96-tenant-feed-performance' && github.ref != 'refs/heads/fix/ms98-startup-performance' && github.ref != 'refs/heads/ms104-from-ms103' && env.APP_VARIANT == 'la_grande_italia' && env.SKIP_FIREBASE == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: la-grande-italia-test

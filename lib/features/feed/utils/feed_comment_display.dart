@@ -41,13 +41,16 @@ class FeedCommentDisplay {
   static String formatNestedReplyDisplay(
     String message, {
     required bool isNested,
+    bool preserveFormatting = false,
   }) {
     if (!isNested) return message.trim();
 
     final quotedUser = _extractQuotedUsername(message);
     var out = stripReplyQuote(message, isNestedReply: true);
-    out = _stripBbCode(out);
-    out = out.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (!preserveFormatting) {
+      out = _stripBbCode(out);
+      out = out.replaceAll(RegExp(r'\s+'), ' ').trim();
+    }
 
     if (quotedUser != null && quotedUser.isNotEmpty) {
       final mention = '@$quotedUser';

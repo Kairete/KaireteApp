@@ -1,3 +1,4 @@
+import 'package:kairete/core/utils/content_markup.dart';
 import 'package:flutter_html/flutter_html.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -363,6 +364,8 @@ class OmnifeedCard extends StatelessWidget {
             showContinue: true,
             continueLabel: 'Continua',
           )
+        else if (expandBody && (item.messageParsed?.trim().isNotEmpty == true || ContentMarkup.hasBbCode(item.displayBody)))
+          Html(data: ContentMarkup.resolve(item.messageParsed, item.displayBody))
         else if ((expandBody ? item.displayBody : item.listPreviewBody).isNotEmpty)
           Text(
             expandBody ? item.displayBody : item.listPreviewBody,
