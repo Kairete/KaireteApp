@@ -90,54 +90,73 @@ class UserProfileController extends GetxController with AppWidgetsListMixin {
     }
   }
 
+  int _feedGeneration = 0;
+  bool _loadingAll = false;
+
   Future<void> loadAll() async {
+    if (_loadingAll || isClosed) return;
+    _loadingAll = true;
     isLoading.value = true;
     errorMessage.value = '';
+    final feedTask = loadFeed();
     try {
       final user = await _profileService
           .fetchUser(userId)
           .timeout(const Duration(seconds: 25));
+      if (isClosed) return;
       profile.value = user;
       _mediaLoaded = false;
       mediaItems.clear();
-      await loadFeed();
+      isLoading.value = false;
       if (selectedTab.value == ProfileTab.media) {
         await loadMedia();
       }
     } on TimeoutException {
-      errorMessage.value = 'Il profilo impiega troppo tempo. Riprova.';
+      if (!isClosed) errorMessage.value = 'Il profilo impiega troppo tempo. Riprova.';
     } on ProfileException catch (e) {
-      errorMessage.value = e.message;
+      if (!isClosed) errorMessage.value = e.message;
     } on DioException catch (e) {
-      errorMessage.value = XenforoApi.connectionMessage(e);
+      if (!isClosed) errorMessage.value = XenforoApi.connectionMessage(e);
     } catch (_) {
-      errorMessage.value = 'Impossibile caricare il profilo.';
+      if (!isClosed) errorMessage.value = 'Impossibile caricare il profilo.';
     } finally {
-      isLoading.value = false;
+      if (!isClosed) isLoading.value = false;
+      await feedTask;
+      _loadingAll = false;
     }
   }
 
   Future<void> loadFeed() async {
+    if (isClosed) return;
+    final generation = ++_feedGeneration;
+    bool active() => !isClosed && generation == _feedGeneration;
     isFeedLoading.value = true;
     try {
-      final feed = await _profileService
-          .fetchUserFeed(userId: userId)
-          .timeout(const Duration(seconds: 25));
-      items.value = feed.items;
-      await _applyProfileHighlightFlags();
-      await loadAppWidgets(
-        AppWidgetPlacements.userProfileFeed,
-        contextId: userId,
-        forceRefresh: true,
-      );
-    } on ProfileException catch (e) {
-      AppToast.error(AppToast.mapApiError(e.message));
-    } on DioException catch (e) {
-      AppToast.error(XenforoApi.connectionMessage(e));
-    } catch (_) {
-      AppToast.error('Impossibile caricare il feed del profilo.');
-    } finally {
+      final feed = await _profileService.fetchUserFeed(
+        userId: userId,
+        onProgress: (partial) {
+          if (active() && partial.isNotEmpty) items.assignAll(partial);
+        },
+      ).timeout(const Duration(seconds: 30));
+      if (!active()) return;
+      items.assignAll(feed.items);
       isFeedLoading.value = false;
+      await Future.wait([
+        _applyProfileHighlightFlags(generation: generation),
+        loadAppWidgets(
+          AppWidgetPlacements.userProfileFeed,
+          contextId: userId,
+          forceRefresh: true,
+        ),
+      ]);
+    } on ProfileException catch (e) {
+      if (active()) AppToast.error(AppToast.mapApiError(e.message));
+    } on DioException catch (e) {
+      if (active()) AppToast.error(XenforoApi.connectionMessage(e));
+    } catch (_) {
+      if (active()) AppToast.error('Impossibile caricare il feed del profilo.');
+    } finally {
+      if (active()) isFeedLoading.value = false;
     }
   }
 
@@ -439,10 +458,12 @@ class UserProfileController extends GetxController with AppWidgetsListMixin {
     }
   }
 
-  Future<void> _applyProfileHighlightFlags() async {
+  Future<void> _applyProfileHighlightFlags({int? generation}) async {
+    bool active() => !isClosed && (generation == null || generation == _feedGeneration);
     final scope = 'owner:profile:$userId';
     try {
       final page = await _omnifeedService.fetchHighlights(scope);
+      if (!active()) return;
       final pinnedIds = page.itemIds;
       final pinned = pinnedIds.toSet();
       var next = items.map((item) {
@@ -464,6 +485,7 @@ class UserProfileController extends GetxController with AppWidgetsListMixin {
       }
       items.assignAll(next);
     } catch (_) {
+      if (!active()) return;
       items.assignAll(
         OmnifeedService.sortHubItems(items.toList(), 'post_date'),
       );
