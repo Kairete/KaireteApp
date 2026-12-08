@@ -198,79 +198,61 @@ class ProfileService {
     return json['user_id'] is int && (json['user_id'] as int) > 0;
   }
 
-  /// Attività pubblicata da [userId]: post, blog, forum, gruppi (non il muro altrui).
+  /// Publishes progressively merged results without waiting for slow sources.
   Future<OmnifeedFeed> fetchUserFeed({
     required int userId,
     int page = 1,
     String sort = 'post_date',
+    void Function(List<OmnifeedItem>)? onProgress,
   }) async {
     await AppApi.instance.applySession();
+    final tenant = AppConfig.isTenantApp && AppConfig.tenantId > 0;
+    if (tenant) await TenantService().ensureTenantReady();
 
-    if (AppConfig.isTenantApp && AppConfig.tenantId > 0) {
-      return _fetchTenantMappedUserFeed(
-        userId,
-        page: page,
-        sort: sort,
-      );
-    }
-
-    final sources = await Future.wait([
-      _fetchUserFeedFromApi(userId, page: page, sort: sort),
+    final requests = <Future<List<OmnifeedItem>>>[
+      if (tenant) _fetchMappedPrimary(userId, page)
+      else _fetchUserFeedFromApi(userId, page: page, sort: sort),
+      if (tenant) _fetchUserFeedFromApi(userId, page: page, sort: sort),
       _fetchProfilePostsForUser(userId),
-      _fetchUserBlogItems(userId, page: page),
-      _fetchUserThreadItems(userId, page: page),
-      _fetchUserGroupPostItems(userId, page: page),
-      _fetchUserMediaItems(userId),
-    ]);
-
+      if (tenant)
+        TenantFeedMergeService().buildUserItems(userId: userId, page: page, limit: 20)
+      else ...[
+        _fetchUserBlogItems(userId, page: page),
+        _fetchUserThreadItems(userId, page: page),
+        _fetchUserGroupPostItems(userId, page: page),
+        _fetchUserMediaItems(userId),
+      ],
+    ];
+    // Keep source roles stable even if requests finish out of order.
+    final sources = List.generate(requests.length, (_) => <OmnifeedItem>[]);
+    List<OmnifeedItem> merge() => _mergeAuthoredItems(sources, userId);
+    await Future.wait(requests.asMap().entries.map((entry) async {
+      try {
+        sources[entry.key] = await entry.value.timeout(const Duration(seconds: 18));
+        final snapshot = merge();
+        if (snapshot.isNotEmpty) onProgress?.call(snapshot);
+      } catch (_) {
+        // A slow supplemental endpoint must not block other sources.
+      }
+    }));
+    final merged = merge();
+    if (merged.isNotEmpty) onProgress?.call(merged);
     return OmnifeedFeed(
-      items: await enrichMediaAlbumHeaders(
-        _mergeAuthoredItems(sources, userId),
+      items: await enrichMediaAlbumHeaders(merged).timeout(
+        const Duration(seconds: 4), onTimeout: () => merged,
       ),
     );
   }
 
-  Future<OmnifeedFeed> _fetchTenantMappedUserFeed(
-    int userId, {
-    required int page,
-    String sort = 'post_date',
-  }) async {
-    await TenantService().ensureTenantReady();
-
-    final sources = <List<OmnifeedItem>>[];
-
+  Future<List<OmnifeedItem>> _fetchMappedPrimary(int userId, int page) async {
     try {
       final json = await _api.get(
         ApiPaths.msTenantMappedUserFeed(AppConfig.tenantId, userId),
-        query: {
-          'page': page,
-          'limit': 20,
-          'tenant_id': AppConfig.tenantId,
-        },
+        query: {'page': page, 'limit': 20, 'tenant_id': AppConfig.tenantId},
       );
-      if (XenforoApi.firstErrorMessage(json) == null) {
-        sources.add(_parseFeedItems(json));
-      }
+      if (XenforoApi.firstErrorMessage(json) == null) return _parseFeedItems(json);
     } catch (_) {}
-
-    sources.add(await _fetchUserFeedFromApi(userId, page: page, sort: sort));
-    sources.add(await _fetchProfilePostsForUser(userId));
-
-    try {
-      sources.add(
-        await TenantFeedMergeService().buildUserItems(
-          userId: userId,
-          page: page,
-          limit: 20,
-        ),
-      );
-    } catch (_) {}
-
-    return OmnifeedFeed(
-      items: await enrichMediaAlbumHeaders(
-        _mergeAuthoredItems(sources, userId),
-      ),
-    );
+    return [];
   }
 
   Future<List<OmnifeedItem>> _fetchUserFeedFromApi(
@@ -312,9 +294,7 @@ class ProfileService {
       );
       if (XenforoApi.firstErrorMessage(json) == null) {
         final items = _parseFeedItems(json);
-        if (items.isNotEmpty) {
-          return items;
-        }
+        return items;
       }
     } catch (_) {}
 
