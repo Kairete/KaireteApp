@@ -1,3 +1,4 @@
+import 'package:kairete/core/widgets/inline_audio_player.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:kairete/core/utils/media_duration_format.dart';
@@ -48,6 +49,9 @@ class _MediaThumbnailState extends State<MediaThumbnail> {
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
+    if (item.isAudio && item.openMediaUrl != null) {
+      return InlineAudioPlayer(key: ValueKey('audio-${item.mediaId}'), source: item.openMediaUrl!, durationSeconds: item.durationSeconds);
+    }
     final hero = item.heroImageUrl;
     if (!item.isPlayable && (hero == null || hero.isEmpty)) {
       return const SizedBox.shrink();
