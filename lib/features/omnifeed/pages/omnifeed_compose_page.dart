@@ -1,3 +1,6 @@
+import 'package:kairete/core/widgets/inline_audio_player.dart';
+import 'package:kairete/core/models/feed_attachment.dart';
+import 'package:kairete/core/utils/attachment_picker.dart' as attach_pick;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:kairete/features/omnifeed/controllers/omnifeed_compose_controller.dart';
@@ -61,41 +64,18 @@ class _OmnifeedComposePageState extends State<OmnifeedComposePage> {
             ),
             const SizedBox(height: 12),
             Obx(() {
-              if (c.pendingAttachments.isEmpty) {
-                return OutlinedButton.icon(
-                  onPressed: c.isSending.value ? null : c.pickAttachments,
-                  icon: const Icon(Icons.attach_file),
-                  label: const Text('Inserisci allegati'),
-                );
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: c.pendingAttachments
-                        .map(
-                          (name) => Chip(
-                            label: Text(
-                              name,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            onDeleted: c.isSending.value
-                                ? null
-                                : () => c.removeAttachment(name),
-                          ),
-                        )
-                        .toList(),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: c.isSending.value ? null : c.pickAttachments,
-                    icon: const Icon(Icons.add),
-                    label: const Text('Aggiungi allegato'),
-                  ),
+              final sending = c.isSending.value;
+              return Flexible(child: ListView(shrinkWrap: true, children: [
+                for (final name in c.pendingAttachments) ...[
+                  Chip(label: Text(name, overflow: TextOverflow.ellipsis), onDeleted: sending ? null : () => c.removeAttachment(name)),
+                  if (FeedAttachment.isAudioName(name) && c.attachmentPath(name) != null)
+                    InlineAudioPlayer(key: ValueKey(name), source: c.attachmentPath(name)!, local: true),
                 ],
-              );
+                Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                  for (final entry in [(Icons.image_outlined, 'Foto', attach_pick.AttachmentKind.photo), (Icons.videocam_outlined, 'Video', attach_pick.AttachmentKind.video), (Icons.mic_none, 'Audio', attach_pick.AttachmentKind.audio), (Icons.attach_file, 'Allegato', attach_pick.AttachmentKind.file)])
+                    IconButton(tooltip: entry.$2, color: const Color(0xff176249), onPressed: sending ? null : () => c.pickAttachments(entry.$3), icon: Icon(entry.$1)),
+                ]),
+              ]));
             }),
           ],
         ),
