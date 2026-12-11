@@ -1,3 +1,5 @@
+import 'package:kairete/core/widgets/inline_audio_player.dart';
+import 'package:kairete/core/models/feed_attachment.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:kairete/config/app_build.dart';
@@ -175,6 +177,13 @@ class _MediaComposePageState extends State<MediaComposePage> {
                   if (c.visibleAlbums.length > 1) const SizedBox(height: 16),
                 ],
               );
+            }),
+            Obx(() {
+              final path = c.pendingFile.value;
+              final name = c.pendingFilename.value;
+              return path != null && FeedAttachment.isAudioName(name)
+                  ? InlineAudioPlayer(key: ValueKey(path), source: path, local: true)
+                  : const SizedBox.shrink();
             }),
             OutlinedButton.icon(
               onPressed: c.pickAttachment,
