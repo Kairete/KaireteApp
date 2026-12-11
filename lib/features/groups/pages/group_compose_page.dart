@@ -1,3 +1,5 @@
+import 'package:kairete/core/widgets/inline_audio_player.dart';
+import 'package:kairete/core/models/feed_attachment.dart';
 import 'package:kairete/core/services/attachment_service.dart';
 import 'package:kairete/core/utils/attachment_picker.dart' as attach_pick;
 import 'package:flutter/material.dart';
@@ -19,8 +21,8 @@ class _GroupComposePageState extends State<GroupComposePage> {
   bool _sending = false;
   final _files = <({String path, String filename})>[];
 
-  Future<void> _pick() async {
-    final files = await attach_pick.pickAttachments(allowMultiple: true);
+  Future<void> _pick(attach_pick.AttachmentKind kind) async {
+    final files = await attach_pick.pickPostAttachments(kind);
     if (!mounted || _sending) return;
     setState(() {
       for (final file in files) {
@@ -88,8 +90,14 @@ class _GroupComposePageState extends State<GroupComposePage> {
             border: InputBorder.none,
           ),
         )),
-        Wrap(children: [for (final file in _files) Chip(label: Text(file.filename), onDeleted: _sending ? null : () => setState(() => _files.remove(file)))]),
-        OutlinedButton.icon(onPressed: _sending ? null : _pick, icon: const Icon(Icons.attach_file), label: const Text('Aggiungi allegati')),
+        Flexible(child: ListView(shrinkWrap: true, children: [for (final file in _files) ...[
+          Chip(label: Text(file.filename), onDeleted: _sending ? null : () => setState(() => _files.remove(file))),
+          if (FeedAttachment.isAudioName(file.filename)) InlineAudioPlayer(key: ValueKey(file.path), source: file.path, local: true),
+        ]])),
+        Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+          for (final entry in [(Icons.image_outlined, 'Foto', attach_pick.AttachmentKind.photo), (Icons.videocam_outlined, 'Video', attach_pick.AttachmentKind.video), (Icons.mic_none, 'Audio', attach_pick.AttachmentKind.audio), (Icons.attach_file, 'Allegato', attach_pick.AttachmentKind.file)])
+            IconButton(tooltip: entry.$2, color: const Color(0xff176249), onPressed: _sending ? null : () => _pick(entry.$3), icon: Icon(entry.$1)),
+        ]),
         ]),
       ),
     );
