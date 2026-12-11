@@ -1,3 +1,4 @@
+import 'package:kairete/core/widgets/inline_audio_player.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:kairete/core/theme/app_theme.dart';
@@ -438,7 +439,9 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
                   post.messagePlainText,
                   style: const TextStyle(fontSize: 15, height: 1.35),
                 ),
-              if (post.attachments.isNotEmpty)
+              for (final url in post.attachments.map((a) => a.audioUrl).whereType<String>().toSet())
+                Padding(padding: const EdgeInsets.only(top: 8), child: InlineAudioPlayer(key: ValueKey(url), source: url)),
+              if (post.attachments.any((a) => a.displayImageUrl != null))
                 FeedCardFullWidthImages(
                   key: ValueKey('group-images-${post.groupPostId}'),
                   imageUrls: post.attachments
