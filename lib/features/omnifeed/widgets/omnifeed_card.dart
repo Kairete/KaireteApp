@@ -1,3 +1,5 @@
+import 'package:html/parser.dart' as html_parser;
+import 'package:kairete/core/utils/api_url.dart';
 import 'package:kairete/core/widgets/inline_audio_player.dart';
 import 'package:kairete/core/utils/content_markup.dart';
 import 'package:flutter_html/flutter_html.dart';
@@ -344,6 +346,18 @@ class OmnifeedCard extends StatelessWidget {
       item.imageAttachmentUrls.isNotEmpty;
 
   Widget _defaultBody() {
+    final markup = ContentMarkup.resolve(item.messageParsed, item.displayBody);
+    final audioUrls = item.attachments.map((a) => a.audioUrl).whereType<String>().toSet();
+    var cleanedMarkup = markup;
+    if (markup.toLowerCase().contains('<audio')) {
+      final fragment = html_parser.parseFragment(markup);
+      for (final node in fragment.querySelectorAll('audio')) {
+        final url = ApiUrl.resolve(node.attributes['src'] ?? node.querySelector('source[src]')?.attributes['src']);
+        if (url.isNotEmpty) audioUrls.add(url);
+        node.remove();
+      }
+      cleanedMarkup = fragment.outerHtml;
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -366,7 +380,7 @@ class OmnifeedCard extends StatelessWidget {
             continueLabel: 'Continua',
           )
         else if (expandBody && (item.messageParsed?.trim().isNotEmpty == true || ContentMarkup.hasBbCode(item.displayBody)))
-          Html(data: ContentMarkup.resolve(item.messageParsed, item.displayBody))
+          Html(data: cleanedMarkup)
         else if ((expandBody ? item.displayBody : item.listPreviewBody).isNotEmpty)
           Text(
             expandBody ? item.displayBody : item.listPreviewBody,
@@ -376,7 +390,7 @@ class OmnifeedCard extends StatelessWidget {
               height: 1.3,
             ),
           ),
-        for (final url in item.attachments.map((a) => a.audioUrl).whereType<String>().toSet()) ...[
+        for (final url in audioUrls) ...[
           const SizedBox(height: 8),
           InlineAudioPlayer(key: ValueKey(url), source: url),
         ],
