@@ -11,7 +11,16 @@ class FeedAttachment {
   final String? directUrl;
   final String? filename;
 
+  static bool isAudioName(String? value) => RegExp(r'\.(mp3|m4a|wav|ogg|opus|aac|flac)(?:$|[?#])', caseSensitive: false).hasMatch(value ?? '');
+
+  bool get isAudio => isAudioName(filename) || isAudioName(directUrl);
+  String? get audioUrl {
+    final url = ApiUrl.resolve(directUrl);
+    return isAudio && url.isNotEmpty ? url : null;
+  }
+
   String? get displayImageUrl {
+    if (isAudio) return null;
     final thumb = ApiUrl.resolve(thumbnailUrl);
     if (thumb.isNotEmpty) return thumb;
     final direct = ApiUrl.resolve(directUrl);
