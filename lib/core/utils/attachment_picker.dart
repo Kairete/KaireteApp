@@ -40,6 +40,18 @@ const _mediaExtensions = [
   'opus',
 ];
 
+enum AttachmentKind { photo, video, audio, file }
+
+Future<List<PickedAttachment>> pickPostAttachments(AttachmentKind kind, {bool allowMultiple = true}) {
+  final extensions = switch (kind) {
+    AttachmentKind.photo => _imageExtensions,
+    AttachmentKind.video => ['mp4','mov','m4v','webm','mkv','3gp'],
+    AttachmentKind.audio => ['mp3','m4a','wav','aac','ogg','flac','opus'],
+    AttachmentKind.file => ['pdf','txt','zip'],
+  };
+  return _pickFiles(allowMultiple: allowMultiple, extensions: extensions, withData: false);
+}
+
 /// Seleziona immagini (post blog, forum, …).
 Future<List<PickedAttachment>> pickAttachments({bool allowMultiple = true}) {
   return _pickFiles(
