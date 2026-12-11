@@ -65,8 +65,10 @@ class OmnifeedComposeController extends GetxController {
     _onTextChanged();
   }
 
-  Future<void> pickAttachments() async {
-    final files = await attach_pick.pickAttachments(allowMultiple: true);
+  String? attachmentPath(String name) => _attachmentPaths[name];
+
+  Future<void> pickAttachments([attach_pick.AttachmentKind kind = attach_pick.AttachmentKind.photo]) async {
+    final files = await attach_pick.pickPostAttachments(kind);
     for (final file in files) {
       addAttachment(file.path, file.displayName);
     }
