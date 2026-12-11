@@ -1,3 +1,4 @@
+import 'package:kairete/core/widgets/inline_audio_player.dart';
 import 'package:flutter/material.dart';
 import 'package:kairete/core/utils/media_duration_format.dart';
 import 'package:kairete/core/utils/media_playback.dart';
@@ -34,7 +35,7 @@ class _MediaVideoPlayerState extends State<MediaVideoPlayer> {
   @override
   void initState() {
     super.initState();
-    if (widget.item.isPlayable) _init();
+    if (widget.item.isPlayable && !widget.item.isAudio) _init();
   }
 
   Future<void> _init() async {
@@ -116,6 +117,9 @@ class _MediaVideoPlayerState extends State<MediaVideoPlayer> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.item.isAudio && widget.item.openMediaUrl != null) {
+      return InlineAudioPlayer(key: ValueKey('audio-${widget.item.mediaId}'), source: widget.item.openMediaUrl!, durationSeconds: widget.item.durationSeconds);
+    }
     if (_error) {
       return _MessageBox(
         borderRadius: widget.borderRadius,
