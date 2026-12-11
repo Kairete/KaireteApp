@@ -1,3 +1,4 @@
+import 'package:kairete/core/widgets/inline_audio_player.dart';
 import 'package:kairete/core/utils/content_markup.dart';
 import 'package:flutter_html/flutter_html.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -375,6 +376,10 @@ class OmnifeedCard extends StatelessWidget {
               height: 1.3,
             ),
           ),
+        for (final url in item.attachments.map((a) => a.audioUrl).whereType<String>().toSet()) ...[
+          const SizedBox(height: 8),
+          InlineAudioPlayer(key: ValueKey(url), source: url),
+        ],
         if (item.imageAttachmentUrls.isNotEmpty) ...[
           const SizedBox(height: 10),
           FeedCardFullWidthImages(
