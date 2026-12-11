@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'dart:async';
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'package:kairete/config/app_config.dart';
@@ -24,6 +26,77 @@ class _InlineAudioPlayerState extends State<InlineAudioPlayer> {
   bool _loading = false;
   bool _error = false;
   int _generation = 0;
+  static const _channel = MethodChannel('kairete/audio_peaks');
+  static const _maxBytes = 20 * 1024 * 1024;
+  static final _cache = <String, List<double>>{};
+  List<double> _peaks = const [];
+  bool _extracting = false;
+  @override
+  void initState() {
+    super.initState();
+    if (widget.local) unawaited(_extract());
+  }
+  Future<void> _extract() async {
+    if (_extracting || widget.peaks.isNotEmpty || _peaks.isNotEmpty) return;
+    final source = widget.source;
+    final local = widget.local;
+    // Do not share protected waveform metadata between user sessions.
+    final cacheKey = local ? '' : '${MediaPlayback.apiHeaders()['XF-Api-User']}:$source';
+    if (cacheKey.isNotEmpty && _cache.containsKey(cacheKey)) {
+      if (mounted) setState(() => _peaks = _cache[cacheKey]!);
+      return;
+    }
+    _extracting = true;
+    Directory? temp;
+    HttpClient? client;
+    IOSink? sink;
+    try {
+      String path = source;
+      if (!local) {
+        final uri = Uri.parse(source);
+        final base = Uri.parse(AppConfig.apiBaseUrl);
+        if (uri.scheme != 'https' || uri.userInfo.isNotEmpty || uri.host != base.host || uri.port != base.port) return;
+        client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+        final req = await client.getUrl(uri).timeout(const Duration(seconds: 8));
+        req.followRedirects = false;
+        if (MediaPlayback.needsApiAuth(source)) {
+          MediaPlayback.apiHeaders().forEach((k,v) => req.headers.set(k,v));
+        }
+        final response = await req.close().timeout(const Duration(seconds: 8));
+        if (response.statusCode != 200 || response.contentLength > _maxBytes) return;
+        temp = await Directory.systemTemp.createTemp('kairete-peaks-');
+        path = '${temp.path}/audio';
+        sink = File(path).openWrite();
+        var count = 0;
+        final deadline = Stopwatch()..start();
+        await for (final chunk in response.timeout(const Duration(seconds: 8))) {
+          count += chunk.length;
+          if (count > _maxBytes || deadline.elapsed > const Duration(seconds: 25) || !mounted || widget.source != source) return;
+          sink.add(chunk);
+        }
+        await sink.close();
+        sink = null;
+      } else if (await File(path).length() > _maxBytes) {
+        return;
+      }
+      final raw = await _channel.invokeListMethod<num>('extract', {'path': path});
+      final peaks = (raw ?? const <num>[]).map((v) => v.toDouble()).toList(growable: false);
+      if (peaks.isNotEmpty && mounted && widget.source == source && widget.local == local) {
+        if (cacheKey.isNotEmpty) {
+          if (_cache.length >= 64) _cache.remove(_cache.keys.first);
+          _cache[cacheKey] = peaks;
+        }
+        setState(() => _peaks = peaks);
+      }
+    } catch (_) {
+      // Playback remains available even when peak extraction fails.
+    } finally {
+      client?.close(force: true);
+      try { await sink?.close(); } catch (_) {}
+      try { await temp?.delete(recursive: true); } catch (_) {}
+      _extracting = false;
+    }
+  }
   void _tick() { if (mounted) setState(() {}); }
   @override
   void didUpdateWidget(covariant InlineAudioPlayer oldWidget) {
@@ -32,6 +105,8 @@ class _InlineAudioPlayerState extends State<InlineAudioPlayer> {
       _release();
       _error = false;
       _loading = false;
+      _peaks = const [];
+      if (widget.local) unawaited(_extract());
     }
   }
   void _release() {
@@ -80,6 +155,7 @@ class _InlineAudioPlayerState extends State<InlineAudioPlayer> {
       _player = p;
       p.addListener(_tick);
       await p.play();
+      if (!widget.local) unawaited(_extract());
       if (mounted && generation == _generation) setState(() => _loading = false);
     } catch (_) {
       if (identical(_player, p)) { _player = null; p?.removeListener(_tick); }
@@ -108,7 +184,7 @@ class _InlineAudioPlayerState extends State<InlineAudioPlayer> {
         Expanded(child: Column(mainAxisSize: MainAxisSize.min, children: [
           SizedBox(height: 40, child: Stack(alignment: Alignment.center, children: [
             Positioned.fill(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: CustomPaint(painter: _AudioTrack(widget.peaks, fraction)))),
+              child: CustomPaint(painter: _AudioTrack(widget.peaks.isNotEmpty ? widget.peaks : _peaks, fraction)))),
             SliderTheme(data: SliderTheme.of(context).copyWith(trackHeight: 0,
               activeTrackColor: Colors.transparent, inactiveTrackColor: Colors.transparent,
               disabledActiveTrackColor: Colors.transparent, disabledInactiveTrackColor: Colors.transparent,
