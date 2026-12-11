@@ -354,11 +354,7 @@ class OmnifeedItem {
       (mediaUrl?.contains('.webm') ?? false) ||
       (mediaUrl?.contains('.mov') ?? false);
 
-  bool get isMediaAudio =>
-      mediaType == 'audio' ||
-      mediaType == 'audio_upload' ||
-      (mediaUrl?.contains('.mp3') ?? false) ||
-      (mediaUrl?.contains('.m4a') ?? false);
+  bool get isMediaAudio => (mediaType?.toLowerCase().contains('audio') ?? false) || FeedAttachment.isAudioName(mediaUrl);
 
   bool get isMediaPlayable => isMediaVideo || isMediaAudio;
 
@@ -588,6 +584,7 @@ class OmnifeedItem {
               username: json['username']?.toString() ?? '',
             ),
       categoryLabel: groupName,
+      attachments: FeedAttachment.parseList(json['Attachments'] ?? json['attachments']),
       groupId: groupId,
       viewUrl: json['view_url']?.toString(),
     );
@@ -617,7 +614,7 @@ class OmnifeedItem {
           ? OmnifeedAuthor.fromJson(userMap)
           : OmnifeedAuthor(userId: authorId, username: authorName),
       viewUrl: json['view_url']?.toString(),
-      attachments: FeedAttachment.parseList(json['Attachments']),
+      attachments: FeedAttachment.parseList(json['Attachments'] ?? json['attachments']),
     );
   }
 
@@ -1003,7 +1000,7 @@ class OmnifeedItem {
       viewUrl: json['view_url']?.toString(),
       groupId: groupId,
       tags: JsonParse.parseFeedTags(json['tags']),
-      attachments: FeedAttachment.parseList(json['Attachments']),
+      attachments: FeedAttachment.parseList(json['Attachments'] ?? json['attachments'] ?? content?['Attachments'] ?? content?['attachments']),
       linkPreviews: FeedLinkPreviewData.listFromJson(json['link_previews']),
       isPaidContent: isPaidContent,
       canViewFull: canViewFull,
