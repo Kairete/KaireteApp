@@ -1,3 +1,4 @@
+import 'package:kairete/core/models/feed_attachment.dart';
 import 'package:kairete/core/utils/media_playback.dart';
 import 'package:kairete/features/feed/models/author_signature_fields.dart';
 
@@ -138,12 +139,8 @@ class MediaItem {
       (mediaUrl?.contains('.mov') ?? false);
 
   bool get isAudio =>
-      mediaType == 'audio' ||
-      mediaType == 'audio_upload' ||
-      (mediaUrl?.contains('.mp3') ?? false) ||
-      (mediaUrl?.contains('.m4a') ?? false) ||
-      (mediaUrl?.contains('.wav') ?? false) ||
-      (mediaUrl?.contains('.ogg') ?? false);
+      (mediaType?.toLowerCase().contains('audio') ?? false) ||
+      FeedAttachment.isAudioName(mediaUrl);
 
   bool get isPlayable => isVideo || isAudio;
 
