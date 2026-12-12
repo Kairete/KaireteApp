@@ -1,3 +1,4 @@
+import 'package:kairete/features/media/models/media_item.dart';
 import 'package:html/parser.dart' as html_parser;
 import 'package:kairete/core/utils/api_url.dart';
 import 'package:kairete/core/widgets/inline_audio_player.dart';
@@ -348,13 +349,30 @@ class OmnifeedCard extends StatelessWidget {
   Widget _defaultBody() {
     final markup = ContentMarkup.resolve(item.messageParsed, item.displayBody);
     final audioUrls = item.attachments.map((a) => a.audioUrl).whereType<String>().toSet();
+    final videos = <String, MediaItem>{};
+    for (final a in item.attachments) {
+      final url = a.videoUrl;
+      if (url == null) continue;
+      videos[url] = MediaItem(mediaId: 0, mediaType: 'video', mediaUrl: url, thumbnailUrl: a.thumbnailUrl);
+    }
     var cleanedMarkup = markup;
-    if (markup.toLowerCase().contains('<audio')) {
+    if (markup.toLowerCase().contains('<audio') || markup.toLowerCase().contains('<video')) {
       final fragment = html_parser.parseFragment(markup);
       for (final node in fragment.querySelectorAll('audio')) {
         final url = ApiUrl.resolve(node.attributes['src'] ?? node.querySelector('source[src]')?.attributes['src']);
         if (url.isNotEmpty) audioUrls.add(url);
         node.remove();
+      }
+      for (final node in fragment.querySelectorAll('video')) {
+        final url = ApiUrl.resolve(node.attributes['src'] ?? node.querySelector('source[src]')?.attributes['src']);
+        if (url.isNotEmpty) {
+          final poster = ApiUrl.resolve(node.attributes['poster']);
+          final existing = videos[url];
+          if (existing == null || (existing.thumbnailUrl?.isNotEmpty != true && poster.isNotEmpty)) {
+            videos[url] = MediaItem(mediaId: 0, mediaType: 'video', mediaUrl: url, thumbnailUrl: poster);
+          }
+          node.remove();
+        }
       }
       cleanedMarkup = fragment.outerHtml;
     }
@@ -390,6 +408,11 @@ class OmnifeedCard extends StatelessWidget {
               height: 1.3,
             ),
           ),
+        for (final video in videos.values) ...[
+          const SizedBox(height: 8),
+          MediaThumbnail(key: ValueKey(video.mediaUrl), item: video,
+            onTap: () => MediaNavigation.openViewer(video)),
+        ],
         for (final url in audioUrls) ...[
           const SizedBox(height: 8),
           InlineAudioPlayer(key: ValueKey(url), source: url),
