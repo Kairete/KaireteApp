@@ -220,7 +220,8 @@ class ProfileService {
         _fetchUserBlogItems(userId, page: page),
         _fetchUserThreadItems(userId, page: page),
         _fetchUserGroupPostItems(userId, page: page),
-        _fetchUserMediaItems(userId),
+        // Media in the profile feed must come from the canonical user-feed API.
+        // The gallery endpoint includes mirrors of group posts.
       ],
     ];
     // Keep source roles stable even if requests finish out of order.
