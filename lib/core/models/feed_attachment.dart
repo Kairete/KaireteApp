@@ -21,8 +21,15 @@ class FeedAttachment {
     return isAudio && url.isNotEmpty ? url : null;
   }
 
+  static bool isVideoName(String? value) => RegExp(r'\.(mp4|mov|m4v|webm|mkv|3gp|avi)(?:$|[?#])', caseSensitive: false).hasMatch(value ?? '');
+  bool get isVideo => (mimeType?.toLowerCase().startsWith('video/') ?? false) || isVideoName(filename) || isVideoName(directUrl);
+  String? get videoUrl {
+    final url = ApiUrl.resolve(directUrl);
+    return isVideo && url.isNotEmpty ? url : null;
+  }
+
   String? get displayImageUrl {
-    if (isAudio) return null;
+    if (isAudio || isVideo) return null;
     final thumb = ApiUrl.resolve(thumbnailUrl);
     if (thumb.isNotEmpty) return thumb;
     final direct = ApiUrl.resolve(directUrl);
