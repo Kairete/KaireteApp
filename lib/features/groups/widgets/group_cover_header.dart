@@ -1,3 +1,4 @@
+import 'package:kairete/core/utils/api_url.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:kairete/core/theme/app_theme.dart';
@@ -80,8 +81,10 @@ class GroupCoverHeader extends StatelessWidget {
         children: [
           if (group.coverUrl?.isNotEmpty == true)
             CachedNetworkImage(
-              imageUrl: group.coverUrl!,
-              fit: BoxFit.cover,
+              imageUrl: ApiUrl.resolve(group.coverUrl),
+              fit: BoxFit.contain,
+              placeholder: (_, __) => Container(color: AppTheme.primary.withOpacity(0.15)),
+              errorWidget: (_, __, ___) => Container(color: AppTheme.primary.withOpacity(0.15)),
             )
           else
             Container(color: AppTheme.primary.withOpacity(0.15)),
