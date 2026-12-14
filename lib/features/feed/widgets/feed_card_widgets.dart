@@ -883,74 +883,35 @@ class FeedCommentTile extends StatelessWidget {
     );
     final hasActions = onLike != null || (showCommentButton && onComment != null);
 
-    // Like/Rispondi devono chiudere l'ULTIMA riga del commento a destra.
-    // Non usare Row(body, actions): quella disposizione mette le azioni in alto
-    // e riduce la larghezza del testo su tutte le righe.
-    final body = useHtml
-        ? Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Html(
-                data: messageHtml!,
-                style: {
-                  'body': Style(
-                    margin: Margins.zero,
-                    padding: HtmlPaddings.zero,
-                    fontSize: FontSize(bodyFontSize),
-                    lineHeight: LineHeight(bodyLineHeight),
-                    color: Colors.black,
-                  ),
-                  'p': Style(margin: Margins.zero, padding: HtmlPaddings.zero),
-                },
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (useHtml)
+          Html(
+            data: messageHtml!,
+            style: {
+              'body': Style(
+                margin: Margins.zero,
+                padding: HtmlPaddings.zero,
+                fontSize: FontSize(bodyFontSize),
+                lineHeight: LineHeight(bodyLineHeight),
+                color: Colors.black,
               ),
-              if (hasActions) Align(alignment: Alignment.bottomRight, child: actions),
-            ],
-          )
-        : LayoutBuilder(
-            builder: (context, constraints) {
-              if (!hasActions || !constraints.maxWidth.isFinite) {
-                return Text(message, style: bodyStyle);
-              }
-              // Una larghezza riservata stabile evita che il pulsante Rispondi
-              // finisca sulla riga superiore con testi lunghi o display stretti.
-              final actionWidth = compactPadding ? 118.0 : 132.0;
-              final width = constraints.maxWidth;
-              final reservedWidth = actionWidth.clamp(0.0, width);
-              final painter = TextPainter(
-                text: TextSpan(text: message, style: bodyStyle),
-                textDirection: Directionality.of(context),
-                textScaler: MediaQuery.textScalerOf(context),
-                maxLines: null,
-              )..layout(maxWidth: width);
-              final metrics = painter.computeLineMetrics();
-              final lastLineWidth = metrics.isEmpty ? 0.0 : metrics.last.width;
-              painter.dispose();
-              final fitsLastLine =
-                  lastLineWidth + reservedWidth + 2 <= width;
-              final padding = fitsLastLine
-                  ? (width - lastLineWidth - reservedWidth - 1).clamp(0.0, width)
-                  : (width - reservedWidth).clamp(0.0, width);
-              return Text.rich(
-                TextSpan(
-                  style: bodyStyle,
-                  children: [
-                    TextSpan(text: message),
-                    if (!fitsLastLine) const TextSpan(text: '\n'),
-                    WidgetSpan(
-                      alignment: PlaceholderAlignment.middle,
-                      child: SizedBox(
-                        width: padding + reservedWidth,
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: actions,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
+              'p': Style(margin: Margins.zero, padding: HtmlPaddings.zero),
             },
-          );
+          )
+        else
+          Text(message, style: bodyStyle),
+        if (hasActions) actions,
+        if (likeCount > 0) ...[
+          const SizedBox(height: 2),
+          _FeedCommentReactionBar(
+            count: likeCount,
+            visitorReactionId: visitorReactionId,
+          ),
+        ],
+      ],
+    );
 
     final avatarGap = compactDense ? 6.0 : 8.0;
     final content = Row(
@@ -1062,143 +1023,70 @@ class _FeedCommentActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gap = compact ? 2.0 : 4.0;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        // Come sul web: Like, poi quadratino conteggio, poi Rispondi.
-        _FeedCommentLikeButton(
-          visitorReactionId: visitorReactionId,
-          compact: compact,
-          onTap: onLike == null
-              ? null
-              : (btnContext) {
-                  // ignore: discarded_futures
-                  pickReactionAndApply(btnContext, onLike!);
-                },
-        ),
-        if (likeCount > 0) ...[
-          SizedBox(width: gap),
-          _FeedCommentReactionCountSquare(
-            count: likeCount,
-            compact: compact,
-            onTap: () => _showCommentReactionsSheet(context, likeCount),
-          ),
-        ],
-        if (showCommentButton && onComment != null) ...[
-          SizedBox(width: gap),
-          GestureDetector(
-            onTap: onComment,
-            behavior: HitTestBehavior.opaque,
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: compact ? 4 : 6,
-                vertical: compact ? 2 : 3,
-              ),
-              child: Text(
-                'Rispondi',
-                style: TextStyle(
-                  color: AppTheme.brandPrimary,
-                  fontWeight: FontWeight.w600,
-                  fontSize: compact ? 11 : 12,
-                ),
-              ),
+    final fontSize = compact ? 11.0 : 12.0;
+    Widget action(String label, VoidCallback callback, {bool selected = false}) {
+      return InkWell(
+        onTap: callback,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: AppTheme.brandPrimary,
+              fontSize: fontSize,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             ),
           ),
-        ],
+        ),
+      );
+    }
+    return Wrap(
+      spacing: 10,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (onLike != null)
+          Builder(builder: (buttonContext) => action(
+            'Like',
+            () { pickReactionAndApply(buttonContext, onLike!); },
+            selected: (visitorReactionId ?? 0) > 0,
+          )),
+        if (showCommentButton && onComment != null)
+          action('Rispondi', onComment!),
       ],
     );
   }
 }
 
-/// Like commento: solo icona (niente conteggio dentro).
-class _FeedCommentLikeButton extends StatelessWidget {
-  const _FeedCommentLikeButton({
-    this.visitorReactionId,
-    this.compact = false,
-    this.onTap,
-  });
-
-  final int? visitorReactionId;
-  final bool compact;
-  final void Function(BuildContext context)? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final iconSize = compact ? 10.0 : 11.0;
-    final box = compact ? 18.0 : 20.0;
-    final radius = compact ? 3.0 : 4.0;
-    return Material(
-      color: onTap == null
-          ? AppTheme.brandPrimary.withValues(alpha: 0.45)
-          : AppTheme.brandPrimary,
-      borderRadius: BorderRadius.circular(radius),
-      child: InkWell(
-        onTap: onTap == null ? null : () => onTap!(context),
-        borderRadius: BorderRadius.circular(radius),
-        child: SizedBox(
-          width: box,
-          height: box,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(radius),
-              border: Border.all(color: AppTheme.brandAppBarBorder),
-            ),
-            child: Center(
-              child: FeedReactionIcon(
-                visitorReactionId: visitorReactionId,
-                size: iconSize,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Quadratino col solo numero: apre la lista reazioni (sheet).
-class _FeedCommentReactionCountSquare extends StatelessWidget {
-  const _FeedCommentReactionCountSquare({
-    required this.count,
-    this.compact = false,
-    this.onTap,
-  });
-
+class _FeedCommentReactionBar extends StatelessWidget {
+  const _FeedCommentReactionBar({required this.count, this.visitorReactionId});
   final int count;
-  final bool compact;
-  final VoidCallback? onTap;
+  final int? visitorReactionId;
 
   @override
   Widget build(BuildContext context) {
-    final size = compact ? 16.0 : 18.0;
-    final fontSize = compact ? 9.0 : 10.0;
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(3),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(3),
-        child: SizedBox(
-          width: size,
-          height: size,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(3),
-              border: Border.all(color: const Color(0xFFC8C8C8)),
-            ),
-            child: Center(
-              child: Text(
-                '$count',
-                style: TextStyle(
-                  color: const Color(0xFF333333),
-                  fontWeight: FontWeight.w700,
-                  fontSize: fontSize,
-                  height: 1,
-                ),
-              ),
-            ),
-          ),
+    // The existing comment model exposes a count, not the reactor names or
+    // reaction distribution. Do not invent either.
+    return InkWell(
+      onTap: () => _showCommentReactionsSheet(context, count),
+      child: Container(
+        width: double.infinity,
+        constraints: const BoxConstraints(minHeight: 22),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        decoration: const BoxDecoration(
+          color: Color(0xFFF1F1F1),
+          border: Border(left: BorderSide(color: Color(0xFF185C43), width: 2)),
+        ),
+        child: Row(
+          children: [
+            if ((visitorReactionId ?? 0) > 0) ...[
+              FeedReactionIcon(visitorReactionId: visitorReactionId, size: 14),
+              const SizedBox(width: 4),
+            ],
+            Expanded(child: Text(
+              count == 1 ? '1 reazione' : '$count reazioni',
+              style: TextStyle(color: AppTheme.brandPrimary, fontSize: 11),
+            )),
+          ],
         ),
       ),
     );
