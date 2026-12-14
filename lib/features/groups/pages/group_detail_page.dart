@@ -449,6 +449,7 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
       footer: FeedCardActionBar(
         commentCount: post.commentCount,
         likeCount: post.reactionScore,
+        reactionUsernames: post.reactionUsernames,
         visitorReactionId: post.visitorReactionId,
         onComment: post.canComment
             ? () => _focusCommentOnPost(post.groupPostId)
@@ -520,6 +521,7 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
               dateLabel: formatFeedCommentDate(comment.commentDate),
               message: comment.messagePlainText,
               likeCount: comment.reactionScore,
+              reactionUsernames: comment.reactionUsernames,
               visitorReactionId: comment.visitorReactionId,
               canReply: nestedCommentCanReply(depth),
               canLike: comment.canReact,
