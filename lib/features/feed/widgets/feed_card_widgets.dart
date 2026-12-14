@@ -832,6 +832,7 @@ class FeedCommentTile extends StatelessWidget {
     required this.message,
     this.messageHtml,
     this.likeCount = 0,
+    this.reactionUsernames = const [],
     this.commentCount = 0,
     this.visitorReactionId,
     this.showCommentButton = true,
@@ -850,6 +851,7 @@ class FeedCommentTile extends StatelessWidget {
   final String message;
   final String? messageHtml;
   final int likeCount;
+  final List<String> reactionUsernames;
   final int commentCount;
   final int? visitorReactionId;
   final bool showCommentButton;
@@ -907,6 +909,7 @@ class FeedCommentTile extends StatelessWidget {
           const SizedBox(height: 2),
           _FeedCommentReactionBar(
             count: likeCount,
+            usernames: reactionUsernames,
             visitorReactionId: visitorReactionId,
           ),
         ],
@@ -1058,14 +1061,18 @@ class _FeedCommentActions extends StatelessWidget {
 }
 
 class _FeedCommentReactionBar extends StatelessWidget {
-  const _FeedCommentReactionBar({required this.count, this.visitorReactionId});
+  const _FeedCommentReactionBar({required this.count, required this.usernames, this.visitorReactionId});
   final int count;
+  final List<String> usernames;
   final int? visitorReactionId;
 
   @override
   Widget build(BuildContext context) {
-    // The existing comment model exposes a count, not the reactor names or
-    // reaction distribution. Do not invent either.
+    final names = usernames.take(2).toList();
+    final remaining = count > names.length ? count - names.length : 0;
+    final label = names.isEmpty
+        ? (count == 1 ? '1 reazione' : '$count reazioni')
+        : names.join(' e ') + (remaining > 0 ? ' e altri $remaining' : '');
     return InkWell(
       onTap: () => _showCommentReactionsSheet(context, count),
       child: Container(
@@ -1083,7 +1090,9 @@ class _FeedCommentReactionBar extends StatelessWidget {
               const SizedBox(width: 4),
             ],
             Expanded(child: Text(
-              count == 1 ? '1 reazione' : '$count reazioni',
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(color: AppTheme.brandPrimary, fontSize: 11),
             )),
           ],
