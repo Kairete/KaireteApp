@@ -15,6 +15,7 @@ class FeedNestedCommentData {
     this.dateLabel,
     this.messageHtml,
     this.likeCount = 0,
+    this.reactionUsernames = const [],
     this.visitorReactionId,
     this.depthHint = 0,
     this.canReply = true,
@@ -31,6 +32,7 @@ class FeedNestedCommentData {
   final String? dateLabel;
   final String? messageHtml;
   final int likeCount;
+  final List<String> reactionUsernames;
   final int? visitorReactionId;
   final int depthHint;
   final bool canReply;
@@ -54,6 +56,7 @@ class FeedNestedCommentData {
       dateLabel: dateLabel,
       messageHtml: messageHtml,
       likeCount: likeCount ?? this.likeCount,
+      reactionUsernames: reactionUsernames,
       visitorReactionId: visitorReactionId ?? this.visitorReactionId,
       depthHint: depthHint,
       canReply: canReply,
@@ -209,6 +212,7 @@ class _NestedCommentTile extends StatelessWidget {
       message: message,
       messageHtml: messageHtml,
       likeCount: comment.likeCount,
+      reactionUsernames: comment.reactionUsernames,
       visitorReactionId: comment.visitorReactionId,
       showCommentButton: onReplyTap != null,
       onAuthorTap: comment.onAuthorTap,
