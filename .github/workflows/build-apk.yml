@@ -60,7 +60,7 @@ on:
         type: string
         default: ""
   push:
-    branches: [main, master]
+    branches: [main, master, test/compact-comments-apk]
 
 permissions:
   contents: write
@@ -373,7 +373,7 @@ jobs:
             ${{ env.VERSION_FILE }}
 
       - name: Publish GitHub Release (hub)
-        if: env.APP_VARIANT == 'hub'
+        if: github.ref_name != 'test/compact-comments-apk' && (env.APP_VARIANT == 'hub')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
@@ -392,7 +392,7 @@ jobs:
             ${{ env.VERSION_FILE }}
 
       - name: Publish GitHub Release (Juve Social)
-        if: env.APP_VARIANT == 'juve_social'
+        if: github.ref_name != 'test/compact-comments-apk' && (env.APP_VARIANT == 'juve_social')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: juve-social-latest
@@ -412,7 +412,7 @@ jobs:
             ${{ env.VERSION_FILE }}
 
       - name: Publish GitHub Release (La Grande Italia)
-        if: env.APP_VARIANT == 'la_grande_italia' && env.SKIP_FIREBASE != 'true'
+        if: github.ref_name != 'test/compact-comments-apk' && (env.APP_VARIANT == 'la_grande_italia' && env.SKIP_FIREBASE != 'true')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: la-grande-italia-latest
@@ -432,7 +432,7 @@ jobs:
             ${{ env.VERSION_FILE }}
 
       - name: Publish GitHub Release (La Grande Italia test without Firebase)
-        if: env.APP_VARIANT == 'la_grande_italia' && env.SKIP_FIREBASE == 'true'
+        if: github.ref_name != 'test/compact-comments-apk' && (env.APP_VARIANT == 'la_grande_italia' && env.SKIP_FIREBASE == 'true')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: la-grande-italia-test
