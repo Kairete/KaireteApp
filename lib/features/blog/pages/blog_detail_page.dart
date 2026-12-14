@@ -353,6 +353,7 @@ class _BlogDetailPageState extends State<BlogDetailPage> {
               message: comment.messagePlainText,
               messageHtml: comment.messageParsed,
               likeCount: comment.reactionScore,
+              reactionUsernames: comment.reactionUsernames,
               visitorReactionId: comment.visitorReactionId,
               canReply: nestedCommentCanReply(depth),
               canLike: comment.canReact,
