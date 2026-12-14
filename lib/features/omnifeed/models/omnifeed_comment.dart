@@ -1,3 +1,4 @@
+import 'package:kairete/core/utils/group_reaction_usernames.dart';
 import 'package:kairete/core/utils/json_parse.dart';
 import 'package:kairete/features/feed/utils/feed_comment_parent.dart';
 import 'package:kairete/features/omnifeed/models/omnifeed_item.dart';
@@ -43,6 +44,7 @@ class OmnifeedComment {
     this.depth = 0,
     this.author,
     this.reactionScore = 0,
+    this.reactionUsernames = const [],
     this.commentDate,
     this.visitorReactionId,
   });
@@ -54,6 +56,7 @@ class OmnifeedComment {
   final int depth;
   final OmnifeedAuthor? author;
   final int reactionScore;
+  final List<String> reactionUsernames;
   final int? commentDate;
   final int? visitorReactionId;
 
@@ -82,6 +85,7 @@ class OmnifeedComment {
           ? OmnifeedAuthor.fromJson(json['User'] as Map<String, dynamic>)
           : null,
       reactionScore: JsonParse.intValue(json['reaction_score']),
+      reactionUsernames: GroupReactionUsernames.fromPost(json),
       commentDate: JsonParse.intOrNull(json['comment_date']),
       visitorReactionId: JsonParse.intOrNull(json['visitor_reaction_id']),
     );
@@ -96,6 +100,7 @@ class OmnifeedComment {
       depth: depth,
       author: author,
       reactionScore: reactionScore,
+      reactionUsernames: reactionUsernames,
       commentDate: commentDate,
       visitorReactionId: visitorReactionId,
     );
