@@ -449,7 +449,6 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
       footer: FeedCardActionBar(
         commentCount: post.commentCount,
         likeCount: post.reactionScore,
-        reactionUsernames: post.reactionUsernames,
         visitorReactionId: post.visitorReactionId,
         onComment: post.canComment
             ? () => _focusCommentOnPost(post.groupPostId)
