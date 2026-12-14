@@ -56,4 +56,21 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Rispondi'), findsOneWidget);
   });
+  testWidgets('Reply alone is aligned and reaction names stay in a separate bar',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: FeedCommentTile(
+      authorName: 'Utente',
+      message: 'Testo',
+      likeCount: 3,
+      reactionUsernames: const ['Francesco', 'Caligorante'],
+      onComment: () {},
+    ))));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Like'), findsNothing);
+    final message = tester.getRect(find.text('Testo'));
+    final reply = tester.getRect(find.text('Rispondi'));
+    final bar = tester.getRect(find.text('Francesco e Caligorante e altri 1'));
+    expect(reply.left, closeTo(message.left, 1));
+    expect(bar.top, greaterThanOrEqualTo(reply.bottom));
+  });
 }

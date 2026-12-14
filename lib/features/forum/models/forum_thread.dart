@@ -1,3 +1,4 @@
+import 'package:kairete/core/utils/group_reaction_usernames.dart';
 import 'package:kairete/core/utils/content_markup.dart';
 import 'package:kairete/core/utils/json_parse.dart';
 import 'package:kairete/features/feed/utils/feed_comment_parent.dart';
@@ -292,6 +293,7 @@ class ForumPost {
     this.messageParsed,
     this.postDate,
     this.reactionScore = 0,
+    this.reactionUsernames = const [],
     this.isFirstPost = false,
     this.parentPostId = 0,
     this.author,
@@ -308,6 +310,7 @@ class ForumPost {
   final String? messageParsed;
   final int? postDate;
   final int reactionScore;
+  final List<String> reactionUsernames;
   final bool isFirstPost;
   final int parentPostId;
   final ForumAuthor? author;
@@ -325,6 +328,7 @@ class ForumPost {
       messageParsed: json['message_parsed']?.toString(),
       postDate: json['post_date'] as int?,
       reactionScore: json['reaction_score'] as int? ?? 0,
+      reactionUsernames: GroupReactionUsernames.fromPost(json),
       isFirstPost: json['is_first_post'] as bool? ?? false,
       parentPostId: FeedCommentParent.readParentId(json),
       canReact: json['can_react'] as bool? ?? true,
@@ -349,6 +353,7 @@ class ForumPost {
       messageParsed: messageParsed,
       postDate: postDate,
       reactionScore: reactionScore,
+      reactionUsernames: reactionUsernames,
       isFirstPost: isFirstPost,
       parentPostId: parentPostId,
       author: author,

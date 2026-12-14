@@ -1,3 +1,4 @@
+import 'package:kairete/core/utils/group_reaction_usernames.dart';
 import 'package:kairete/features/feed/utils/feed_comment_parent.dart';
 import 'package:kairete/features/groups/models/social_group.dart';
 
@@ -12,6 +13,7 @@ class GroupPostComment {
     this.parentCommentId = 0,
     this.commentDate,
     this.reactionScore = 0,
+    this.reactionUsernames = const [],
     this.canReact = true,
     this.visitorReactionId,
     this.author,
@@ -26,6 +28,7 @@ class GroupPostComment {
   final int parentCommentId;
   final int? commentDate;
   final int reactionScore;
+  final List<String> reactionUsernames;
   final bool canReact;
   final int? visitorReactionId;
   final SocialGroupMember? author;
@@ -42,6 +45,7 @@ class GroupPostComment {
       parentCommentId: FeedCommentParent.readParentId(json),
       commentDate: json['comment_date'] as int?,
       reactionScore: json['reaction_score'] as int? ?? 0,
+      reactionUsernames: GroupReactionUsernames.fromPost(json),
       canReact: json['can_react'] as bool? ?? true,
       visitorReactionId: json['visitor_reaction_id'] as int?,
       author: json['User'] is Map<String, dynamic>
@@ -61,6 +65,7 @@ class GroupPostComment {
       parentCommentId: parentCommentId,
       commentDate: commentDate,
       reactionScore: reactionScore,
+      reactionUsernames: reactionUsernames,
       canReact: canReact,
       visitorReactionId: visitorReactionId,
       author: author,
