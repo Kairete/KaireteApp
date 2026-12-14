@@ -22,6 +22,7 @@ class FeedNestedCommentMapper {
             message: source.message,
             messageHtml: source.messageHtml,
             likeCount: source.likeCount,
+            reactionUsernames: source.reactionUsernames,
             visitorReactionId: source.visitorReactionId,
             canReply: source.canReply,
             canLike: source.canLike,
@@ -43,6 +44,7 @@ class NestedCommentSource {
     this.dateLabel,
     this.messageHtml,
     this.likeCount = 0,
+    this.reactionUsernames = const [],
     this.visitorReactionId,
     this.canReply = true,
     this.canLike = true,
@@ -58,6 +60,7 @@ class NestedCommentSource {
   final int? dateLabel;
   final String? messageHtml;
   final int likeCount;
+  final List<String> reactionUsernames;
   final int? visitorReactionId;
   final bool canReply;
   final bool canLike;
