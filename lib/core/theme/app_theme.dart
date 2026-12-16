@@ -26,7 +26,14 @@ class AppTheme {
   static const Color feedItemChromeBg = Color(0xFFEEEEEE);
   static const Color linkBlue = Color(0xFF4A90E2);
   static const Color badgeRed = Color(0xFFE53935);
-  static const Color authorName = Color(0xFF1A237E);
+  /// Verde Quercia per i link ai contenuti e i nomi utente su superfici chiare.
+  static const Color contentLink = Color(0xFF185C43);
+  static const Color authorName = contentLink;
+  static const LinearGradient reactionHeaderGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xFFF4FAF6), Color(0xFFDCECE2)],
+  );
 
   static void applyBranding(AppBrandingProfile profile) {
     brandPrimary = profile.primary;

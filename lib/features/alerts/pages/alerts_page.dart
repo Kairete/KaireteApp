@@ -142,7 +142,7 @@ class _AlertTile extends StatelessWidget {
                             color: AppTheme.textPrimary,
                           ),
                           'a': Style(
-                            color: AppTheme.linkBlue,
+                            color: AppTheme.contentLink,
                             textDecoration: TextDecoration.none,
                           ),
                         },

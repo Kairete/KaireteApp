@@ -622,7 +622,7 @@ class FeedCardDetailLink extends StatelessWidget {
       child: TextButton(
         onPressed: onTap,
         style: TextButton.styleFrom(
-          foregroundColor: AppTheme.linkBlue,
+          foregroundColor: AppTheme.contentLink,
           padding: EdgeInsets.zero,
           minimumSize: Size.zero,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -684,7 +684,7 @@ class _FeedCardBlogPreviewState extends State<FeedCardBlogPreview> {
               text: '${body.isEmpty ? '' : '  '}${widget.continueLabel}',
               recognizer: _continueTap,
               style: const TextStyle(
-                color: AppTheme.linkBlue,
+                color: AppTheme.contentLink,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -788,7 +788,7 @@ class FeedCardTagsContinueRow extends StatelessWidget {
             TextButton(
               onPressed: onContinue,
               style: TextButton.styleFrom(
-                foregroundColor: AppTheme.linkBlue,
+                foregroundColor: AppTheme.contentLink,
                 padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -1095,7 +1095,7 @@ class _FeedCommentReactionBar extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: AppTheme.brandPrimary, fontSize: 11),
+              style: const TextStyle(color: AppTheme.contentLink, fontSize: 11),
             )),
           ],
         ),

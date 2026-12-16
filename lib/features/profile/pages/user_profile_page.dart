@@ -422,7 +422,7 @@ class _ProfileHeader extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w700,
-                        color: Colors.black,
+                        color: AppTheme.authorName,
                       ),
                     ),
                   ),

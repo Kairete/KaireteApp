@@ -7,6 +7,7 @@ import 'package:kairete/config/app_config.dart';
 import 'package:kairete/core/api/app_api.dart';
 import 'package:kairete/core/api/xenforo_api.dart';
 import 'package:kairete/core/services/reaction_catalog.dart';
+import 'package:kairete/core/theme/app_theme.dart';
 import 'package:kairete/core/widgets/reaction_face.dart';
 
 /// Reaction summary, shared across posts, blogs, threads and group posts.
@@ -204,10 +205,10 @@ class _GroupReactionBarState extends State<GroupReactionBar> {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 12, height: 1.2, color: Color(0xFF176493)),
+                    fontSize: 12, height: 1.2, color: AppTheme.contentLink),
                 ),
               ),
-              const Icon(Icons.chevron_right, color: Color(0xFF176493), size: 18),
+              const Icon(Icons.chevron_right, color: AppTheme.contentLink, size: 18),
             ],
           ),
         ),
@@ -229,7 +230,7 @@ class _ReactionUsersSheet extends StatefulWidget {
 
 class _ReactionUsersSheetState extends State<_ReactionUsersSheet> {
   int? _selectedReactionId;
-  static const _xfBlue = Color(0xFF1479B9);
+  static const _reactionGreen = AppTheme.contentLink;
   static const _xfDivider = Color(0xFFE1E1E1);
 
   final List<Map<String, dynamic>> _users = [];
@@ -365,13 +366,13 @@ class _ReactionUsersSheetState extends State<_ReactionUsersSheet> {
       onTap: () => setState(() => _selectedReactionId = id),
       child: Container(
         decoration: BoxDecoration(border: Border(
-          bottom: BorderSide(width: 2, color: active ? _xfBlue : Colors.transparent))),
+          bottom: BorderSide(width: 2, color: active ? _reactionGreen : Colors.transparent))),
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (id != null) ...[_reactionIcon(id, 17), const SizedBox(width: 5)],
           Text(label + ' (' + total.toString() + ')',
             style: TextStyle(
-              fontSize: 13, color: active ? _xfBlue : const Color(0xFF555555),
+              fontSize: 13, color: active ? _reactionGreen : const Color(0xFF555555),
               fontWeight: active ? FontWeight.w600 : FontWeight.w400)),
         ]),
       ),
@@ -399,7 +400,7 @@ class _ReactionUsersSheetState extends State<_ReactionUsersSheet> {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(name.isEmpty ? 'Utente non disponibile' : name,
             maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: _xfBlue, fontSize: 15, fontWeight: FontWeight.w700)),
+            style: const TextStyle(color: _reactionGreen, fontSize: 15, fontWeight: FontWeight.w700)),
           if (title.isNotEmpty)
             Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 12, color: Color(0xFF333333))),
@@ -439,15 +440,15 @@ class _ReactionUsersSheetState extends State<_ReactionUsersSheet> {
           height: mediaSize.height * .80,
           child: Column(children: [
             Container(
-              color: const Color(0xFFE9F3FA),
+              decoration: const BoxDecoration(gradient: AppTheme.reactionHeaderGradient),
               padding: const EdgeInsets.fromLTRB(12, 8, 5, 8),
               child: Row(children: [
                 const Expanded(child: Text('Utenti che hanno reagito',
-                  style: TextStyle(fontSize: 18, color: _xfBlue))),
+                  style: TextStyle(fontSize: 18, color: _reactionGreen))),
                 IconButton(
                   tooltip: 'Chiudi',
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.close, color: Color(0xFF8AB6D7)),
+                  icon: const Icon(Icons.close, color: AppTheme.contentLink),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ]),

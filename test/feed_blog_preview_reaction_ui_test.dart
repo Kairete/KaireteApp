@@ -2,9 +2,21 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kairete/core/widgets/feed_reaction_icon.dart';
+import 'package:kairete/core/theme/app_theme.dart';
 import 'package:kairete/features/feed/widgets/feed_card_widgets.dart';
 
 void main() {
+  testWidgets('Feed nickname uses the shared oak green', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(body: FeedCardAuthorLine(nickname: 'Utente')),
+    ));
+    final name = tester.widget<Text>(find.text('Utente'));
+    expect(name.style?.color, const Color(0xFF185C43));
+    expect(AppTheme.authorName, AppTheme.contentLink);
+    expect(AppTheme.reactionHeaderGradient.colors,
+        const [Color(0xFFF4FAF6), Color(0xFFDCECE2)]);
+  });
+
   testWidgets('Continua is an inline TextSpan after blog preview', (tester) async {
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(
@@ -28,6 +40,7 @@ void main() {
       return true;
     });
     expect(continueSpan?.text, '  Continua');
+    expect(continueSpan?.style?.color, const Color(0xFF185C43));
     expect(continueSpan?.recognizer, isA<TapGestureRecognizer>());
   });
 

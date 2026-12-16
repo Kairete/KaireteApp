@@ -56,7 +56,7 @@ class ForumNodeRow extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          color: AppTheme.linkBlue,
+                          color: AppTheme.contentLink,
                           height: 1.2,
                         ),
                       ),
@@ -98,7 +98,7 @@ class ForumNodeRow extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
-                            color: AppTheme.linkBlue,
+                            color: AppTheme.contentLink,
                             height: 1.25,
                           ),
                         ),
@@ -119,7 +119,7 @@ class ForumNodeRow extends StatelessWidget {
                                 TextSpan(
                                   text: lastUser,
                                   style: const TextStyle(
-                                    color: AppTheme.linkBlue,
+                                    color: AppTheme.contentLink,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -222,7 +222,7 @@ class _SubForumsLine extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
-                color: AppTheme.linkBlue,
+                color: AppTheme.contentLink,
               ),
             ),
           ),

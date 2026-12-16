@@ -1284,7 +1284,7 @@ class _UserTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       leading: _Avatar(url: user.avatarUrl, name: user.username),
-      title: Text(user.username),
+      title: Text(user.username, style: const TextStyle(color: AppTheme.authorName)),
       subtitle: user.userTitle.isNotEmpty ? Text(user.userTitle) : null,
       trailing: trailing,
       onTap: () => OmnifeedNavigation.openUserProfile(user.userId),

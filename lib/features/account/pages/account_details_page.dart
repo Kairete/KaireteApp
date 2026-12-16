@@ -157,7 +157,7 @@ class _AccountDetailsPageState extends State<AccountDetailsPage> {
                   'Utente: ${_prefs?.username ?? ''}',
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.textPrimary,
+                    color: AppTheme.authorName,
                   ),
                 ),
                 const SizedBox(height: 12),

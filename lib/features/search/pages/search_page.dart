@@ -142,7 +142,7 @@ class _SuggestionsBody extends StatelessWidget {
                       )
                     : null,
               ),
-              title: Text(u.username),
+              title: Text(u.username, style: const TextStyle(color: AppTheme.authorName)),
               onTap: () => controller.openUser(u),
             ),
           ),
@@ -239,9 +239,17 @@ class _ResultsBody extends StatelessWidget {
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  _labelForType(item.type) +
-                      (item.username.isNotEmpty ? ' · ${item.username}' : ''),
+                Text.rich(
+                  TextSpan(children: [
+                    TextSpan(text: _labelForType(item.type)),
+                    if (item.username.isNotEmpty) ...[
+                      const TextSpan(text: ' · '),
+                      TextSpan(
+                        text: item.username,
+                        style: const TextStyle(color: AppTheme.authorName),
+                      ),
+                    ],
+                  ]),
                   style: const TextStyle(fontSize: 12),
                 ),
                 if (item.snippet.isNotEmpty)
