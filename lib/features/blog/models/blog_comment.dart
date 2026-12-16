@@ -1,3 +1,4 @@
+import 'package:kairete/core/utils/group_reaction_usernames.dart';
 import 'package:kairete/features/blog/models/blog_entry.dart';
 
 class BlogComment {
@@ -8,6 +9,7 @@ class BlogComment {
     this.messageParsed,
     this.commentDate,
     this.reactionScore = 0,
+    this.reactionUsernames = const [],
     this.canReact = true,
     this.visitorReactionId,
     this.author,
@@ -19,6 +21,7 @@ class BlogComment {
   final String? messageParsed;
   final int? commentDate;
   final int reactionScore;
+  final List<String> reactionUsernames;
   final bool canReact;
   final int? visitorReactionId;
   final BlogAuthor? author;
@@ -31,6 +34,7 @@ class BlogComment {
       messageParsed: json['message_parsed']?.toString(),
       commentDate: json['comment_date'] as int?,
       reactionScore: json['reaction_score'] as int? ?? 0,
+      reactionUsernames: GroupReactionUsernames.fromPost(json),
       canReact: json['can_react'] as bool? ?? true,
       visitorReactionId: json['visitor_reaction_id'] as int?,
       author: json['User'] is Map<String, dynamic>

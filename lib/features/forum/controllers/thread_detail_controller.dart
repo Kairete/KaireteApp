@@ -279,6 +279,7 @@ class ThreadDetailController extends GetxController {
               message: message,
               messageHtml: post.messageParsed,
               likeCount: post.reactionScore,
+              reactionUsernames: post.reactionUsernames,
               canReply: nestedCommentCanReply(depth),
               canLike: post.canReact,
               onLike: post.canReact

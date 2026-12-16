@@ -1,3 +1,4 @@
+import 'package:kairete/core/utils/group_reaction_usernames.dart';
 import 'package:kairete/core/utils/json_parse.dart';
 import 'package:kairete/features/feed/utils/feed_comment_parent.dart';
 
@@ -41,6 +42,7 @@ class MediaComment {
     this.depth = 0,
     this.commentDate,
     this.reactionScore = 0,
+    this.reactionUsernames = const [],
     this.visitorReactionId,
     this.author,
   });
@@ -53,6 +55,7 @@ class MediaComment {
   final int depth;
   final int? commentDate;
   final int reactionScore;
+  final List<String> reactionUsernames;
   final int? visitorReactionId;
   final MediaCommentAuthor? author;
 
@@ -72,6 +75,7 @@ class MediaComment {
       depth: FeedCommentParent.readDepth(json),
       commentDate: JsonParse.intOrNull(json['comment_date']),
       reactionScore: JsonParse.intValue(json['reaction_score']),
+      reactionUsernames: GroupReactionUsernames.fromPost(json),
       visitorReactionId: JsonParse.intOrNull(json['visitor_reaction_id']),
       author: author,
     );
@@ -102,6 +106,7 @@ class MediaComment {
       depth: depth,
       commentDate: commentDate,
       reactionScore: reactionScore,
+      reactionUsernames: reactionUsernames,
       visitorReactionId: visitorReactionId,
       author: author,
     );
@@ -117,6 +122,7 @@ class MediaComment {
       depth: depth,
       commentDate: commentDate,
       reactionScore: reactionScore,
+      reactionUsernames: reactionUsernames,
       visitorReactionId: visitorReactionId,
       author: author,
     );

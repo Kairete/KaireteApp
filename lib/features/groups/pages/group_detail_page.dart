@@ -520,6 +520,7 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
               dateLabel: formatFeedCommentDate(comment.commentDate),
               message: comment.messagePlainText,
               likeCount: comment.reactionScore,
+              reactionUsernames: comment.reactionUsernames,
               visitorReactionId: comment.visitorReactionId,
               canReply: nestedCommentCanReply(depth),
               canLike: comment.canReact,

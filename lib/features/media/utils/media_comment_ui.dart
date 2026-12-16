@@ -43,6 +43,7 @@ List<FeedNestedCommentData> mapMediaCommentsToNested(
         dateLabel: formatFeedCommentDate(comment.commentDate),
         message: comment.messagePlainText ?? '',
         likeCount: comment.reactionScore,
+        reactionUsernames: comment.reactionUsernames,
         visitorReactionId: comment.visitorReactionId,
         canReply: nestedCommentCanReply(depth),
       ),
