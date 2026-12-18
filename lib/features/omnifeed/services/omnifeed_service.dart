@@ -516,6 +516,15 @@ class OmnifeedService {
     return mergeOmnifeedItemLists([primary, extra]);
   }
 
+  Future<String> fetchEditSource(int itemId) async {
+    await AppApi.instance.applySession();
+    final json = await _api.get('${ApiPaths.newsfeedItems}$itemId', query: {'edit_source': 1});
+    _throwIfError(json);
+    final raw = json['edit_source'];
+    if (raw is! String) throw OmnifeedException('Testo originale non disponibile. Aggiorna il server prima di modificare.');
+    return raw;
+  }
+
   Future<OmnifeedItem> fetchItemDetail(int itemId) async {
     await AppApi.instance.applySession();
     final json = await _api.get('${ApiPaths.newsfeedItems}$itemId');
@@ -1259,3 +1268,4 @@ class FeedShareApiResult {
   final int shareCount;
   final OmnifeedItem? createdItem;
 }
+

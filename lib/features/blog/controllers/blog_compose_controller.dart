@@ -49,7 +49,7 @@ class BlogComposeController extends GetxController {
   }
 
   void _onFieldsChanged() {
-    canSend.value = titleCtrl.text.trim().isNotEmpty &&
+    canSend.value = loadError.value.isEmpty && titleCtrl.text.trim().isNotEmpty &&
         messageCtrl.text.trim().isNotEmpty &&
         (isEditing || (selectedBlogId.value ?? 0) > 0);
   }
@@ -71,8 +71,10 @@ class BlogComposeController extends GetxController {
       }
       _onFieldsChanged();
     } on BlogException catch (e) {
+      canSend.value = false;
       loadError.value = e.message;
     } catch (_) {
+      canSend.value = false;
       loadError.value = 'Impossibile caricare i blog.';
     } finally {
       isLoading.value = false;
@@ -81,8 +83,9 @@ class BlogComposeController extends GetxController {
 
   Future<void> _loadEntryForEdit() async {
     final entry = await _service.fetchEntry(editEntryId!);
+    final source = await _service.fetchEditSource(editEntryId!);
     titleCtrl.text = entry.title?.trim() ?? '';
-    messageCtrl.text = entry.messagePlainText?.trim() ?? entry.previewBody;
+    messageCtrl.text = source;
     tagsCtrl.text = entry.tags.join(', ');
     selectedBlogId.value = entry.blog?.blogId;
     final categoryId = entry.category?.categoryId;
@@ -184,3 +187,4 @@ class BlogComposeController extends GetxController {
     }
   }
 }
+

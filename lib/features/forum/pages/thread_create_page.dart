@@ -1,3 +1,4 @@
+import 'package:kairete/core/widgets/composer_editor.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:kairete/core/theme/app_theme.dart';
@@ -85,7 +86,7 @@ class _ThreadCreatePageState extends State<ThreadCreatePage> {
             ),
             const SizedBox(height: 12),
             Expanded(
-              child: TextField(
+              child: ComposerEditor(
                 controller: c.messageCtrl,
                 onChanged: (_) => c.validate(),
                 maxLines: null,

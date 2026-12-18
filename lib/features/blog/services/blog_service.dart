@@ -151,6 +151,15 @@ class BlogService {
     return unique;
   }
 
+  Future<String> fetchEditSource(int blogEntryId) async {
+    await AppApi.instance.applySession();
+    final json = await _api.get(ApiPaths.blogEntries, query: {'blog_entry_id': blogEntryId, 'edit_source': 1});
+    _throwIfError(json);
+    final raw = json['edit_source'];
+    if (raw is! String) throw BlogException('Testo originale non disponibile. Aggiorna il server prima di modificare.');
+    return raw;
+  }
+
   Future<BlogEntry> fetchEntry(int blogEntryId, {bool recordView = false}) async {
     await AppApi.instance.applySession();
 
@@ -505,3 +514,4 @@ class CreatedBlog {
     );
   }
 }
+

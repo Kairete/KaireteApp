@@ -6,7 +6,7 @@ class ContentMarkup {
   ContentMarkup._();
 
   static final _tags = RegExp(
-    r'\[(\/?)(b|i|u|s|color|size|url|quote|code|icode|user)(?:=([^\]\r\n]*))?\]',
+    r'\[(\/?)(b|i|u|s|color|size|url|quote|code|icode|user|heading|left|center|right|indent|list|\*)(?:=([^\]\r\n]*))?\]',
     caseSensitive: false,
   );
   static const _escape = HtmlEscape();
@@ -36,7 +36,20 @@ class ContentMarkup {
       final name = m.group(2)!.toLowerCase();
       final closing = m.group(1) == '/';
       final arg = (m.group(3) ?? '').trim().replaceAll(RegExp(r'^["\x27]|["\x27]$'), '');
+      if (name == '*' && !closing) {
+        if (stack.isNotEmpty && stack.last.name == '*') out.write(stack.removeLast().close);
+        if (stack.isNotEmpty && stack.last.name == 'list') {
+          out.write('<li>');
+          stack.add((name: '*', close: '</li>'));
+        } else {
+          out.write(_plain(m.group(0)!));
+        }
+        continue;
+      }
       if (closing) {
+        if (name == 'list' && stack.isNotEmpty && stack.last.name == '*') {
+          out.write(stack.removeLast().close);
+        }
         if (stack.isNotEmpty && stack.last.name == name) {
           out.write(stack.removeLast().close);
         } else {
@@ -47,6 +60,14 @@ class ContentMarkup {
       String? open;
       String? close;
       switch (name) {
+        case 'list':
+          open = arg == '1' ? '<ol>' : '<ul>'; close = arg == '1' ? '</ol>' : '</ul>'; break;
+        case 'left': case 'center': case 'right':
+          open = '<div style="text-align:$name">'; close = '</div>'; break;
+        case 'indent': open = '<blockquote>'; close = '</blockquote>'; break;
+        case 'heading':
+          final level = (int.tryParse(arg) ?? 2).clamp(1, 6);
+          open = '<h$level>'; close = '</h$level>'; break;
         case 'b': open = '<strong>'; close = '</strong>'; break;
         case 'i': open = '<em>'; close = '</em>'; break;
         case 'u': open = '<u>'; close = '</u>'; break;
@@ -91,3 +112,4 @@ class ContentMarkup {
   static String _plain(String value) =>
       _escape.convert(value).replaceAll('\r\n', '\n').replaceAll('\n', '<br>');
 }
+

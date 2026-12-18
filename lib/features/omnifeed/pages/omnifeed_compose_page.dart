@@ -1,3 +1,4 @@
+import 'package:kairete/core/widgets/composer_editor.dart';
 import 'package:kairete/core/widgets/inline_audio_player.dart';
 import 'package:kairete/core/models/feed_attachment.dart';
 import 'package:kairete/core/utils/attachment_picker.dart' as attach_pick;
@@ -50,7 +51,7 @@ class _OmnifeedComposePageState extends State<OmnifeedComposePage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: TextField(
+              child: ComposerEditor(
                 controller: c.messageCtrl,
                 maxLines: null,
                 expands: true,

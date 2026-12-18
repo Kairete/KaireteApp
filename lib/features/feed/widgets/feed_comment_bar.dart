@@ -1,3 +1,4 @@
+import 'package:kairete/core/widgets/composer_editor.dart';
 import 'package:flutter/material.dart';
 import 'package:kairete/core/theme/app_theme.dart';
 
@@ -42,7 +43,8 @@ class FeedCommentComposer extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: TextField(
+              child: ComposerEditor(
+                compact: true,
                 controller: controller,
                 focusNode: focusNode,
                 minLines: 1,
@@ -56,7 +58,6 @@ class FeedCommentComposer extends StatelessWidget {
                     vertical: 10,
                   ),
                 ),
-                textInputAction: TextInputAction.send,
                 onSubmitted: (_) => onSend(),
               ),
             ),

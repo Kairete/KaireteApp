@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../widgets/composer_editor.dart';
+import 'package:kairete/features/omnifeed/services/omnifeed_service.dart';
 import 'package:kairete/features/omnifeed/models/omnifeed_item.dart';
 
 Future<bool> confirmDeleteContent(BuildContext context) async {
@@ -26,8 +28,22 @@ Future<ContentEditResult?> showContentEditDialog(
   BuildContext context, {
   required OmnifeedItem item,
 }) async {
+  String source;
+  try {
+    source = await OmnifeedService().fetchEditSource(item.itemId);
+  } catch (_) {
+    if (context.mounted) {
+      await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+        title: const Text('Modifica non disponibile'),
+        content: const Text('Non è stato possibile recuperare il testo originale. Nessun contenuto è stato modificato.'),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+      ));
+    }
+    return null;
+  }
+  if (!context.mounted) return null;
   final titleCtrl = TextEditingController(text: item.contentTitle ?? '');
-  final messageCtrl = TextEditingController(text: item.displayBody);
+  final messageCtrl = TextEditingController(text: source);
   final needsTitle = item.contentType != 'profile_post' &&
       item.contentType != 'tl_group_post';
 
@@ -46,7 +62,10 @@ Future<ContentEditResult?> showContentEditDialog(
               ),
               const SizedBox(height: 12),
             ],
-            TextField(
+            if (item.contentType == 'xfmg_media') TextField(
+              controller: messageCtrl, maxLines: 6,
+              decoration: const InputDecoration(labelText: 'Descrizione'),
+            ) else ComposerEditor(
               controller: messageCtrl,
               maxLines: 6,
               decoration: const InputDecoration(labelText: 'Testo'),
@@ -77,3 +96,4 @@ Future<ContentEditResult?> showContentEditDialog(
   messageCtrl.dispose();
   return result;
 }
+

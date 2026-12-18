@@ -1,3 +1,4 @@
+import 'package:kairete/core/widgets/composer_editor.dart';
 import 'package:kairete/core/widgets/inline_audio_player.dart';
 import 'package:kairete/core/models/feed_attachment.dart';
 import 'package:kairete/core/services/attachment_service.dart';
@@ -77,7 +78,7 @@ class _GroupComposePageState extends State<GroupComposePage> {
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(children: [
-          Expanded(child: TextField(
+          Expanded(child: ComposerEditor(
           controller: _ctrl,
           autofocus: true,
           maxLines: null,

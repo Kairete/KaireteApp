@@ -1,3 +1,4 @@
+import 'package:kairete/core/widgets/composer_editor.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:kairete/features/blog/controllers/blog_compose_controller.dart';
@@ -107,7 +108,7 @@ class _BlogComposePageState extends State<BlogComposePage> {
               decoration: const InputDecoration(labelText: 'Titolo'),
             ),
             const SizedBox(height: 12),
-            TextField(
+            ComposerEditor(
               controller: c.messageCtrl,
               maxLines: 10,
               decoration: const InputDecoration(
