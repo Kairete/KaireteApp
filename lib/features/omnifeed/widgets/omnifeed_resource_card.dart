@@ -188,7 +188,7 @@ class OmnifeedResourceCard extends StatelessWidget {
                   const Icon(Icons.keyboard_arrow_down, size: 17, color: AppTheme.textSecondary),
                 ]),
                 _action('Recensione', open, icon: Icons.star_outline),
-                _action('Vedi risorsa', viewResource, fill: AppTheme.brandPrimary),
+                _action('Vedi risorsa', viewResource, icon: Icons.open_in_new, fill: AppTheme.brandPrimary),
               ] else ...[
                 _action('Commenti (${item.commentCount})',
                   d.discussionThreadId > 0 ? () => _comments(context) : null,
