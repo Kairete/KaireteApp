@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:kairete/config/app_config.dart';
 import 'package:kairete/features/resources/widgets/resource_reaction_button.dart';
 import 'package:kairete/features/resources/pages/resource_detail_page.dart';
-import 'package:kairete/features/forum/pages/thread_detail_page.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:kairete/core/theme/app_theme.dart';
 import 'package:kairete/features/feed/widgets/feed_card_widgets.dart';
@@ -41,21 +40,13 @@ class OmnifeedResourceCard extends StatelessWidget {
     final data = item.resourceData;
     if (data != null && data.resourceId > 0 && url != data.downloadUrl) {
       final review = item.resolvedContentType == 'resource_review';
-      if (!review && url == data.commentsUrl && data.discussionThreadId > 0) {
-        await Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => ThreadDetailPage(
-            threadId: data.discussionThreadId,
-            forumTitle: item.contentTitle,
-          ),
-        ));
-        return;
-      }
       final selectedReview = review && (url == item.viewUrl || url == data.commentsUrl);
       await Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => ResourceDetailPage(
           resourceId: data.resourceId,
           reviewId: selectedReview ? data.ratingId : null,
           initialReviews: selectedReview || url == data.reviewsUrl,
+          initialComments: !review && url == data.commentsUrl,
           discussionThreadId: data.discussionThreadId,
           downloadUrl: data.downloadUrl,
         ),
