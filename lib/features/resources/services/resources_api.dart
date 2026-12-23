@@ -1,4 +1,5 @@
 import 'package:kairete/core/api/app_api.dart';
+import 'package:kairete/features/omnifeed/models/omnifeed_item.dart';
 import 'package:kairete/core/api/xenforo_api.dart';
 import 'package:kairete/core/utils/json_parse.dart';
 
@@ -10,13 +11,43 @@ class ResourcePageData {
   final int lastPage;
 }
 
+class ProfileReviewsData {
+  const ProfileReviewsData(this.items, this.nextCursor);
+  final List<OmnifeedItem> items;
+  final int nextCursor;
+}
+
 class ResourcesApi {
+  Future<ProfileReviewsData> profileReviews(int userId, {
+    required bool received, int after = 0,
+  }) async {
+    final json = await _get('api/newsfeed/resource-profile-reviews', query: {
+      'id': userId, 'kind': received ? 'received' : 'given', 'after': after,
+    });
+    final items = rows(json['newsfeedItems']).map(OmnifeedItem.fromFeedJson)
+      .where((item) => item.resolvedContentType == 'resource_review' &&
+          item.resourceData != null).toList();
+    final cursor = JsonParse.intValue(json['next_cursor']);
+    return ProfileReviewsData(items, cursor > 0 && (after == 0 || cursor < after) ? cursor : 0);
+  }
+
   Future<ResourceJson> _get(String path, {ResourceJson? query}) async {
     await AppApi.instance.applySession();
     final data = await AppApi.instance.xenforo.get(path, query: query);
     final error = XenforoApi.firstErrorMessage(data);
     if (error != null) throw StateError(error);
     return data;
+  }
+
+  Future<void> createReview(int resourceId, int rating, String message) async {
+    await AppApi.instance.applySession();
+    final data = await AppApi.instance.xenforo.post('api/resource-reviews/', body: {
+      'resource_id': resourceId, 'rating': rating, 'message': message,
+    });
+    final error = XenforoApi.firstErrorMessage(data);
+    if (error != null || data['success'] != true) {
+      throw StateError(error ?? 'Invio non confermato.');
+    }
   }
 
   static List<ResourceJson> rows(dynamic value) {
@@ -82,3 +113,4 @@ class ResourcesApi {
       page(await _get('api/resources/$id/reviews', query: {'page': pageNumber}),
           'reviews', pageNumber);
 }
+

@@ -8,6 +8,7 @@ import 'package:kairete/features/forum/pages/thread_detail_page.dart';
 import 'package:kairete/features/omnifeed/utils/omnifeed_navigation.dart';
 import 'package:kairete/features/resources/services/resources_api.dart';
 import 'package:kairete/features/feed/widgets/feed_card_widgets.dart';
+import 'package:kairete/features/feed/widgets/feed_comment_bar.dart';
 import 'package:kairete/features/omnifeed/models/omnifeed_item.dart';
 import 'package:kairete/features/omnifeed/utils/omnifeed_time.dart';
 import 'package:kairete/features/omnifeed/widgets/omnifeed_resource_card.dart';
@@ -183,10 +184,14 @@ class _Paging extends StatelessWidget {
 }
 
 class ResourceDetailPage extends StatefulWidget {
-  const ResourceDetailPage({super.key, required this.resourceId, this.initialReviews = false, this.reviewId});
+  const ResourceDetailPage({super.key, required this.resourceId,
+    this.initialReviews = false, this.initialComments = false,
+    this.discussionThreadId = 0, this.reviewId});
   final int resourceId;
-  final bool initialReviews;
+  final bool initialReviews, initialComments;
+  final int discussionThreadId;
   final int? reviewId;
+  int get initialTabIndex => initialReviews || reviewId != null ? 2 : initialComments ? 1 : 0;
   @override
   State<ResourceDetailPage> createState() => _ResourceDetailPageState();
 }
@@ -210,14 +215,15 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
       final r = snap.data!;
       final user = r['User'];
       final authorId = JsonParse.intValue(r['user_id'] ?? (user is Map ? user['user_id'] : null));
-      final thread = JsonParse.intValue(r['discussion_thread_id']);
+      final thread = JsonParse.intValue(r['discussion_thread_id'],
+          fallback: widget.discussionThreadId);
       final visible = !r.containsKey('can_view_full') || JsonParse.boolValue(r['can_view_full']);
       final html = visible ? _str(r['description_parsed']) : '';
       final description = visible ? _str(r['description']) : '';
       final feedItem = _resourceFeedItem(r);
       final meta = feedItem.resourceData!;
       final date = formatOmnifeedCardDate(feedItem.itemDate);
-      return DefaultTabController(length: 4, initialIndex: widget.initialReviews ? 1 : 0,
+      return DefaultTabController(length: 4, initialIndex: widget.initialTabIndex,
         child: Scaffold(
           backgroundColor: AppTheme.feedFooterBg,
           appBar: AppBar(title: const Text('Risorse'),
@@ -260,9 +266,9 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
               labelPadding: const EdgeInsets.symmetric(horizontal: 10),
               tabs: [
                 const Tab(text: 'Panoramica'),
+                const Tab(text: 'Commenti'),
                 Tab(text: 'Recensioni (${meta.reviewCount})'),
                 const Tab(text: 'Cronologia'),
-                const Tab(text: 'Discussione'),
               ])),
             Expanded(child: TabBarView(children: [
               ColoredBox(color: Colors.white, child: ListView(padding: const EdgeInsets.all(12), children: [
@@ -272,21 +278,21 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
                 const SizedBox(height: 8),
                 Builder(builder: (context) => Wrap(spacing: 6, runSpacing: 4, children: [
                   OutlinedButton.icon(icon: const Icon(Icons.forum_outlined, size: 16),
-                    onPressed: thread > 0 ? () => DefaultTabController.of(context).animateTo(3) : null,
+                    onPressed: thread > 0 ? () => DefaultTabController.of(context).animateTo(1) : null,
                     label: const Text('Commenti')),
                   FilledButton.icon(icon: const Icon(Icons.star_outline, size: 16),
-                    onPressed: () => DefaultTabController.of(context).animateTo(1),
+                    onPressed: () => DefaultTabController.of(context).animateTo(2),
                     label: Text('Recensioni (${meta.reviewCount})'),
                     style: FilledButton.styleFrom(backgroundColor: AppTheme.brandPrimary)),
                 ])),
               ])),
-              _Reviews(resourceId: widget.resourceId, reviewId: widget.reviewId),
+              thread > 0
+                  ? ThreadDetailPage(key: ValueKey(thread), threadId: thread,
+                      embeddedComments: true)
+                  : const Center(child: Text('Commenti non disponibili.')),
+              _Reviews(resourceId: widget.resourceId, reviewId: widget.reviewId,
+                canReview: JsonParse.boolValue(r['can_rate'])),
               _ResourceHistory(resourceId: widget.resourceId),
-              Center(child: thread > 0 ? OutlinedButton.icon(
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => ThreadDetailPage(threadId: thread))),
-                icon: const Icon(Icons.forum_outlined), label: const Text('Apri la discussione'))
-                : const Text('Discussione non disponibile.')),
             ])),
           ]),
         ));
@@ -294,13 +300,43 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
 }
 
 class _Reviews extends StatefulWidget {
-  const _Reviews({required this.resourceId, this.reviewId});
+  const _Reviews({required this.resourceId, this.reviewId, required this.canReview});
+  final bool canReview;
   final int resourceId;
   final int? reviewId;
   @override
   State<_Reviews> createState() => _ReviewsState();
 }
-class _ReviewsState extends State<_Reviews> {
+class _ReviewsState extends State<_Reviews> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+  bool _sending = false;
+  int _rating = 5;
+  final _message = TextEditingController();
+  final _focus = FocusNode();
+  @override
+  void dispose() {
+    _message.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+  Future<void> _compose() async {
+    final message = _message.text.trim();
+    if (_sending || message.isEmpty) return;
+    setState(() => _sending = true);
+    try {
+      await _api.createReview(widget.resourceId, _rating, message);
+      if (mounted) {
+        _message.clear();
+        _focus.unfocus();
+        setState(() { _page = 1; _reviews = _load(); });
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_error(e))));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
   final _api = ResourcesApi();
   int _page = 1;
   late Future<ResourcePageData> _reviews;
@@ -321,7 +357,10 @@ class _ReviewsState extends State<_Reviews> {
     return ResourcePageData(rows, page.lastPage);
   }
   @override
-  Widget build(BuildContext context) => FutureBuilder<ResourcePageData>(
+  Widget build(BuildContext context) {
+    super.build(context);
+    return Column(children: [
+      Expanded(child: FutureBuilder<ResourcePageData>(
     future: _reviews,
     builder: (context, snap) {
       if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
@@ -335,7 +374,22 @@ class _ReviewsState extends State<_Reviews> {
           setState(() { _page = p; _reviews = _load(); });
         }),
       ]);
-    });
+    })),
+      if (widget.canReview) ...[
+        ColoredBox(color: Colors.white, child: Wrap(
+          alignment: WrapAlignment.center,
+          children: [
+            for (var i = 1; i <= 5; i++)
+              IconButton(tooltip: '$i stelle', onPressed: _sending ? null : () => setState(() => _rating = i),
+                icon: Icon(i <= _rating ? Icons.star : Icons.star_border, color: Colors.amber.shade800),
+                visualDensity: VisualDensity.compact),
+          ],
+        )),
+        FeedCommentBar(controller: _message, focusNode: _focus, isSending: _sending,
+          onSend: _compose, hintText: 'Scrivi una recensione…'),
+      ],
+    ]);
+  }
 }
 
 class _ReviewRow extends StatelessWidget {
@@ -432,3 +486,4 @@ class _ResourceHistoryState extends State<_ResourceHistory> {
       ]);
     });
 }
+

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kairete/core/theme/app_theme.dart';
 import 'package:kairete/features/feed/widgets/feed_card_widgets.dart';
-import 'package:kairete/features/forum/pages/thread_detail_page.dart';
 import 'package:kairete/features/omnifeed/models/omnifeed_item.dart';
 import 'package:kairete/features/omnifeed/utils/omnifeed_time.dart';
 import 'package:kairete/features/resources/pages/resources_page.dart';
@@ -28,12 +27,13 @@ class OmnifeedResourceCard extends StatelessWidget {
     return uri;
   }
 
-  void _open(BuildContext context, {bool reviews = false, bool selected = false}) {
+  void _open(BuildContext context, {bool reviews = false, bool selected = false, bool comments = false}) {
     final data = item.resourceData;
     if (data == null) return;
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => ResourceDetailPage(
-        resourceId: data.resourceId, initialReviews: reviews,
+        resourceId: data.resourceId, initialReviews: reviews, initialComments: comments,
+        discussionThreadId: data.discussionThreadId,
         reviewId: selected && data.ratingId > 0 ? data.ratingId : null,
       ),
     ));
@@ -42,9 +42,7 @@ class OmnifeedResourceCard extends StatelessWidget {
   void _comments(BuildContext context) {
     final data = item.resourceData!;
     if (data.discussionThreadId <= 0) return;
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => ThreadDetailPage(threadId: data.discussionThreadId),
-    ));
+    _open(context, comments: true);
   }
 
   Future<void> _download(BuildContext context) async {
@@ -84,26 +82,26 @@ class OmnifeedResourceCard extends StatelessWidget {
       const SizedBox(width: 3), Text('$count', style: _meta),
     ]));
 
-  Widget _action(String label, VoidCallback? tap, {IconData? icon, Color? fill,
-    Color? color}) {
-    return OutlinedButton(
+  Widget _action(String label, VoidCallback? tap, {required IconData icon, Color? fill,
+    Color? color, int? count}) {
+    return Tooltip(message: label, child: OutlinedButton(
       onPressed: tap,
       style: OutlinedButton.styleFrom(
         foregroundColor: color ?? (fill == null ? AppTheme.brandPrimary : Colors.white),
         backgroundColor: fill ?? Colors.white,
         disabledForegroundColor: AppTheme.textSecondary,
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-        minimumSize: const Size(0, 30),
+        minimumSize: const Size(40, 36),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         side: BorderSide(color: fill ?? AppTheme.cardBorder),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3)),
         textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (icon != null) ...[Icon(icon, size: 14), const SizedBox(width: 3)],
-        Text(label),
+        Icon(icon, size: 18),
+        if (count != null) ...[const SizedBox(width: 3), Text('$count')],
       ]),
-    );
+    ));
   }
 
   @override
@@ -194,13 +192,13 @@ class OmnifeedResourceCard extends StatelessWidget {
               ] else ...[
                 _action('Commenti (${item.commentCount})',
                   d.discussionThreadId > 0 ? () => _comments(context) : null,
-                  icon: Icons.forum_outlined),
+                  icon: Icons.forum_outlined, count: item.commentCount),
                 _action('Recensioni (${d.reviewCount})',
-                  () => _open(context, reviews: true), icon: Icons.star_border, fill: AppTheme.brandPrimary),
+                  () => _open(context, reviews: true), icon: Icons.star_border, count: d.reviewCount, fill: AppTheme.brandPrimary),
                 // The exported mobile API has no XFRM reaction mutation. Never
                 // submit these IDs to the profile-post/thread reaction route.
                 _action(item.reactionScore > 0 ? 'Like ${item.reactionScore}' : 'Like',
-                  null, icon: Icons.thumb_up_outlined),
+                  null, icon: Icons.thumb_up_outlined, count: item.reactionScore),
                 if (d.canDownload && safeUrl(d.downloadUrl) != null)
                   _action('Download', () => _download(context), icon: Icons.file_download_outlined,
                     fill: AppTheme.brandPrimary),
@@ -212,3 +210,4 @@ class OmnifeedResourceCard extends StatelessWidget {
     );
   }
 }
+

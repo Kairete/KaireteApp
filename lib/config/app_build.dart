@@ -5,7 +5,7 @@ import 'package:kairete/config/app_config.dart';
 class AppBuild {
   AppBuild._();
 
-  static const label = 'ms119-resources-profile-alpha1';
+  static const label = 'ms120-resource-tabs';
   static const stamp = '20261223';
 
   /// Titolo corto per AppBar (evita i "…" che nascondono msXX).
@@ -18,3 +18,4 @@ class AppBuild {
 
   static String get fullLabel => '$label · $stamp';
 }
+

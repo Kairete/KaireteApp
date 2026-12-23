@@ -5,6 +5,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:kairete/core/api/xenforo_api.dart';
+import 'package:kairete/config/app_config.dart';
+import 'package:kairete/features/resources/services/resources_api.dart';
 import 'package:kairete/core/utils/app_toast.dart';
 import 'package:kairete/core/utils/attachment_picker.dart';
 import 'package:kairete/features/app_widgets/utils/app_widget_placements.dart';
@@ -24,7 +26,7 @@ import 'package:kairete/features/profile/models/user_profile.dart';
 import 'package:kairete/features/profile/pages/user_follow_list_page.dart';
 import 'package:kairete/features/profile/services/profile_service.dart';
 
-enum ProfileTab { feed, media, about }
+enum ProfileTab { feed, media, about, reviewsGiven, reviewsReceived }
 
 class UserProfileController extends GetxController with AppWidgetsListMixin {
   UserProfileController({required this.userId});
@@ -48,6 +50,38 @@ class UserProfileController extends GetxController with AppWidgetsListMixin {
   final reportLoading = false.obs;
 
   bool _mediaLoaded = false;
+  final reviewPages = <ProfileTab, ProfileReviewsData>{}.obs;
+  final reviewLoading = <ProfileTab>{}.obs;
+  final reviewErrors = <ProfileTab, String>{}.obs;
+  final _resourcesApi = ResourcesApi();
+  bool get showReviewTabs => !AppConfig.isTenantApp;
+  bool _isReviewTab(ProfileTab tab) =>
+      tab == ProfileTab.reviewsGiven || tab == ProfileTab.reviewsReceived;
+
+  Future<void> loadProfileReviews(ProfileTab tab, {bool append = false}) async {
+    if (!showReviewTabs || !_isReviewTab(tab) || reviewLoading.contains(tab) || isClosed) return;
+    final previous = reviewPages[tab];
+    final after = append ? previous?.nextCursor ?? 0 : 0;
+    if (append && after == 0) return;
+    reviewLoading.add(tab);
+    reviewErrors.remove(tab);
+    try {
+      final result = await _resourcesApi.profileReviews(userId,
+        received: tab == ProfileTab.reviewsReceived, after: after)
+        .timeout(const Duration(seconds: 25));
+      if (isClosed) return;
+      final rows = <int, OmnifeedItem>{
+        if (append && previous != null)
+          for (final item in previous.items) item.itemId: item,
+        for (final item in result.items) item.itemId: item,
+      };
+      reviewPages[tab] = ProfileReviewsData(rows.values.toList(), result.nextCursor);
+    } catch (_) {
+      if (!isClosed) reviewErrors[tab] = 'Recensioni non disponibili. Riprova.';
+    } finally {
+      if (!isClosed) reviewLoading.remove(tab);
+    }
+  }
 
   bool get isCurrentUser {
     if (!Get.isRegistered<AuthFlowController>()) return false;
@@ -85,6 +119,9 @@ class UserProfileController extends GetxController with AppWidgetsListMixin {
   void selectTab(ProfileTab tab) {
     if (selectedTab.value == tab) return;
     selectedTab.value = tab;
+    if (_isReviewTab(tab) && !reviewPages.containsKey(tab)) {
+      loadProfileReviews(tab);
+    }
     if (tab == ProfileTab.media && !_mediaLoaded) {
       loadMedia();
     }
@@ -108,6 +145,9 @@ class UserProfileController extends GetxController with AppWidgetsListMixin {
       _mediaLoaded = false;
       mediaItems.clear();
       isLoading.value = false;
+      if (_isReviewTab(selectedTab.value)) {
+        await loadProfileReviews(selectedTab.value);
+      }
       if (selectedTab.value == ProfileTab.media) {
         await loadMedia();
       }
@@ -598,3 +638,4 @@ class UserProfileController extends GetxController with AppWidgetsListMixin {
     }
   }
 }
+

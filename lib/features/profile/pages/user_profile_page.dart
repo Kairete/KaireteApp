@@ -12,6 +12,7 @@ import 'package:kairete/features/feed/widgets/feed_share_sheet.dart';
 import 'package:kairete/features/media/widgets/media_feed_card.dart';
 import 'package:kairete/features/omnifeed/models/omnifeed_item.dart';
 import 'package:kairete/features/omnifeed/widgets/omnifeed_feed_card.dart';
+import 'package:kairete/features/omnifeed/widgets/omnifeed_resource_card.dart';
 import 'package:kairete/features/omnifeed/utils/omnifeed_navigation.dart';
 import 'package:kairete/features/profile/controllers/user_profile_controller.dart';
 import 'package:kairete/features/tagfeed/utils/tagfeed_navigation.dart';
@@ -90,6 +91,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
                       child: _ProfileTabs(
                         selected: tab,
                         onSelect: c.selectTab,
+                        showReviewTabs: c.showReviewTabs,
                       ),
                     ),
                     if (c.showCompose)
@@ -275,6 +277,37 @@ class _UserProfilePageState extends State<UserProfilePage> {
             ),
           ),
         ];
+      case ProfileTab.reviewsGiven:
+      case ProfileTab.reviewsReceived:
+        final page = c.reviewPages[tab];
+        final loading = c.reviewLoading.contains(tab);
+        final error = c.reviewErrors[tab];
+        return [
+          if (page != null) SliverList(
+            delegate: SliverChildBuilderDelegate((context, index) {
+              final item = page.items[index];
+              return OmnifeedResourceCard(key: ValueKey(item.itemId), item: item,
+                onAuthorTap: item.author?.userId == null ? null :
+                  () => OmnifeedNavigation.openAuthor(item));
+            }, childCount: page.items.length),
+          ),
+          SliverToBoxAdapter(child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(children: [
+              if (loading) const CircularProgressIndicator()
+              else if (error != null) ...[
+                Text(error),
+                TextButton(onPressed: () => c.loadProfileReviews(tab), child: const Text('Riprova')),
+              ] else if (page != null) ...[
+                if (page.items.isEmpty && page.nextCursor == 0)
+                  const Text('Nessuna recensione disponibile.'),
+                if (page.nextCursor > 0)
+                  OutlinedButton(onPressed: () => c.loadProfileReviews(tab, append: true),
+                    child: const Text('Altre recensioni')),
+              ],
+            ]),
+          )),
+        ];
       case ProfileTab.about:
         return [
           SliverToBoxAdapter(
@@ -289,7 +322,9 @@ class _UserProfilePageState extends State<UserProfilePage> {
   }
 }
 class _ProfileTabs extends StatelessWidget {
-  const _ProfileTabs({required this.selected, required this.onSelect});
+  const _ProfileTabs({required this.selected, required this.onSelect, required this.showReviewTabs});
+
+  final bool showReviewTabs;
 
   final ProfileTab selected;
   final ValueChanged<ProfileTab> onSelect;
@@ -300,7 +335,8 @@ class _ProfileTabs extends StatelessWidget {
       color: Colors.white,
       child: Column(
         children: [
-          Row(
+          SingleChildScrollView(scrollDirection: Axis.horizontal,
+            child: Row(
             children: [
               _TabButton(
                 label: 'Feed',
@@ -317,8 +353,14 @@ class _ProfileTabs extends StatelessWidget {
                 selected: selected == ProfileTab.about,
                 onTap: () => onSelect(ProfileTab.about),
               ),
+              if (showReviewTabs) ...[
+                _TabButton(label: 'Recensioni fatte', selected: selected == ProfileTab.reviewsGiven,
+                  onTap: () => onSelect(ProfileTab.reviewsGiven)),
+                _TabButton(label: 'Recensioni ricevute', selected: selected == ProfileTab.reviewsReceived,
+                  onTap: () => onSelect(ProfileTab.reviewsReceived)),
+              ],
             ],
-          ),
+          )),
           const Divider(height: 1),
         ],
       ),
@@ -339,12 +381,11 @@ class _TabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: InkWell(
+    return InkWell(
         onTap: onTap,
         child: Container(
           alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 13),
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(
@@ -362,7 +403,6 @@ class _TabButton extends StatelessWidget {
             ),
           ),
         ),
-      ),
     );
   }
 }
@@ -1335,3 +1375,4 @@ class _ErrorState extends StatelessWidget {
     );
   }
 }
+

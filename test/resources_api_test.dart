@@ -1,9 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kairete/features/resources/pages/resources_page.dart';
 import 'package:kairete/features/profile/utils/profile_resource_dedup.dart';
 import 'package:kairete/features/omnifeed/models/omnifeed_item.dart';
 import 'package:kairete/features/resources/services/resources_api.dart';
 
 void main() {
+  test('resource entry points share a canonical tab controller', () {
+    expect(const ResourceDetailPage(resourceId: 7).initialTabIndex, 0);
+    expect(const ResourceDetailPage(resourceId: 7, initialComments: true).initialTabIndex, 1);
+    expect(const ResourceDetailPage(resourceId: 7, initialReviews: true).initialTabIndex, 2);
+    expect(const ResourceDetailPage(resourceId: 7, reviewId: 9).initialTabIndex, 2);
+  });
   test('profile retains resource preview instead of associated discussion', () {
     final resource = OmnifeedItem.fromFeedJson({
       'content_type': 'resource', 'content_id': 9, 'resource_id': 9,
@@ -65,3 +72,4 @@ void main() {
     expect(() => ResourcesApi.page({}, 'resources', 1), throwsStateError);
   });
 }
+
