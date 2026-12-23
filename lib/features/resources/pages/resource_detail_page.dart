@@ -8,6 +8,10 @@ import 'package:kairete/core/utils/json_parse.dart';
 import 'package:kairete/features/forum/pages/thread_detail_page.dart';
 import 'package:kairete/features/omnifeed/utils/omnifeed_time.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:kairete/config/app_config.dart';
+import 'package:kairete/features/resources/services/resource_mobile_service.dart';
+import 'package:kairete/features/resources/widgets/resource_reaction_button.dart';
+import 'package:kairete/features/resources/widgets/review_conversation.dart';
 
 /// Uses the XFRM REST controllers and the original discussion thread, not
 /// a second copy of the resource or its comments.
@@ -69,7 +73,10 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
   Future<Map<String, dynamic>> _loadResource() async {
     await AppApi.instance.applySession();
     _visitorId = await AppApi.instance.sessionUserId;
-    final result = _map((await _get(_path))['resource']);
+    final response = AppConfig.isTenantApp
+        ? await _get(_path)
+        : await ResourceMobileService().get('resource-detail', {'resource_id': widget.resourceId});
+    final result = _map(response['resource']);
     if (JsonParse.intValue(result['resource_id']) != widget.resourceId) {
       throw StateError('Risorsa non corrispondente.');
     }
@@ -101,7 +108,7 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
 
   Future<void> _openDownload(Map<String, dynamic> resource) async {
     final value = resource['current_download_url']?.toString() ??
-        widget.downloadUrl;
+        resource['download_url']?.toString() ?? widget.downloadUrl;
     final parsed = value == null ? null : Uri.tryParse(value);
     final uri = parsed == null ? null : Uri.parse('https://kairete.net/').resolveUri(parsed);
     if (uri == null || uri.scheme != 'https' ||
@@ -229,6 +236,10 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
               const Divider(),
               const Text('Risposta dell’autore', style: TextStyle(fontWeight: FontWeight.w600)),
               Text(answer),
+              if (!AppConfig.isTenantApp) ReviewConversation(
+                key: ValueKey('review-conversation-'+review['resource_rating_id'].toString()),
+                reviewId: JsonParse.intValue(review['resource_rating_id']),
+              ),
             ],
             if (review['can_author_reply'] == true)
               TextButton(onPressed: _busy ? null : () => _compose(review: review),
@@ -289,7 +300,11 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
       final title = data['title']?.toString() ?? 'Risorsa';
       // The stock XFRM response does not expose canViewFullDescription.
       // Be conservative for fileless resources without download permission.
-      final full = data['resource_type'] != 'fileless' || data['can_download'] == true;
+      final full = data.containsKey('can_view_full')
+          ? data['can_view_full'] == true
+          : data['resource_type'] != 'fileless' || data['can_download'] == true;
+      final threadId = JsonParse.intValue(data['discussion_thread_id'],
+          fallback: widget.discussionThreadId);
       final description = full ? data['description_parsed']?.toString() : null;
       final owner = JsonParse.intValue(data['user_id']);
       return DefaultTabController(
@@ -320,16 +335,22 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
                   else Text(full ? data['description']?.toString() ?? data['tag_line']?.toString() ?? ''
                     : data['tag_line']?.toString() ?? ''),
                   Wrap(spacing: 8, children: [
-                    if (widget.discussionThreadId > 0)
+                    if (!AppConfig.isTenantApp) ResourceReactionButton(
+                      target: {'kind': 'resource', 'resource_id': widget.resourceId},
+                      canReact: data['can_react'] == true,
+                      count: JsonParse.intValue(data['reaction_count']),
+                      reactionId: JsonParse.intValue(data['visitor_reaction_id']),
+                    ),
+                    if (threadId > 0)
                       OutlinedButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => ThreadDetailPage(threadId: widget.discussionThreadId, forumTitle: title),
+                        builder: (_) => ThreadDetailPage(threadId: threadId, forumTitle: title),
                       )), child: const Text('Commenti')),
-                    if (data['can_download'] == true && (data['current_download_url'] != null || widget.downloadUrl != null))
+                    if (data['can_download'] == true && (data['current_download_url'] != null || data['download_url'] != null || widget.downloadUrl != null))
                       FilledButton(onPressed: () => _openDownload(data), child: const Text('Download')),
                   ]),
                 ]),
                 Column(children: [
-                  if ((_visitorId ?? 0) > 0 && _visitorId != owner && widget.reviewId == null)
+                  if ((data['can_rate'] == true || (AppConfig.isTenantApp && (_visitorId ?? 0) > 0 && _visitorId != owner)) && widget.reviewId == null)
                     TextButton(onPressed: _busy ? null : () => _compose(),
                         child: const Text('Scrivi una recensione')),
                   Expanded(child: _reviewList()),
