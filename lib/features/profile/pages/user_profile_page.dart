@@ -12,6 +12,7 @@ import 'package:kairete/features/feed/widgets/feed_share_sheet.dart';
 import 'package:kairete/features/media/widgets/media_feed_card.dart';
 import 'package:kairete/features/omnifeed/models/omnifeed_item.dart';
 import 'package:kairete/features/omnifeed/widgets/omnifeed_feed_card.dart';
+import 'package:kairete/features/omnifeed/widgets/omnifeed_card.dart';
 import 'package:kairete/features/omnifeed/utils/omnifeed_navigation.dart';
 import 'package:kairete/features/profile/controllers/user_profile_controller.dart';
 import 'package:kairete/features/tagfeed/utils/tagfeed_navigation.dart';
@@ -90,6 +91,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
                       child: _ProfileTabs(
                         selected: tab,
                         onSelect: c.selectTab,
+                        resourceTabs: c.resourceTabs.toList(),
                       ),
                     ),
                     if (c.showCompose)
@@ -275,6 +277,23 @@ class _UserProfilePageState extends State<UserProfilePage> {
             ),
           ),
         ];
+      case ProfileTab.resources:
+      case ProfileTab.reviewsGiven:
+      case ProfileTab.reviewsReceived:
+        return [
+          SliverList(delegate: SliverChildBuilderDelegate((context, i) {
+            final item = c.resourceItems[i];
+            return OmnifeedCard(key: ValueKey(item.itemId), item: item,
+              onAuthorTap: () => OmnifeedNavigation.openAuthor(item));
+          }, childCount: c.resourceItems.length)),
+          SliverToBoxAdapter(child: Center(child: c.resourceLoading.value
+            ? const CircularProgressIndicator()
+            : c.resourceError.value.isNotEmpty
+              ? TextButton(onPressed: () => c.loadResourceTab(), child: Text(c.resourceError.value + ' Riprova'))
+              : c.resourceMore.value
+                ? TextButton(onPressed: () => c.loadResourceTab(append: true), child: const Text('Mostra altri'))
+                : c.resourceItems.isEmpty ? const Text('Nessun contenuto.') : const SizedBox.shrink())),
+        ];
       case ProfileTab.about:
         return [
           SliverToBoxAdapter(
@@ -289,7 +308,8 @@ class _UserProfilePageState extends State<UserProfilePage> {
   }
 }
 class _ProfileTabs extends StatelessWidget {
-  const _ProfileTabs({required this.selected, required this.onSelect});
+  const _ProfileTabs({required this.selected, required this.onSelect, required this.resourceTabs});
+  final List<ProfileTab> resourceTabs;
 
   final ProfileTab selected;
   final ValueChanged<ProfileTab> onSelect;
@@ -319,6 +339,12 @@ class _ProfileTabs extends StatelessWidget {
               ),
             ],
           ),
+          if (resourceTabs.isNotEmpty) Row(children: [
+            for (final tab in resourceTabs) _TabButton(
+              label: tab == ProfileTab.resources ? 'Risorse' : tab == ProfileTab.reviewsGiven ? 'Recensioni fatte' : 'Recensioni ricevute',
+              selected: selected == tab, onTap: () => onSelect(tab),
+            ),
+          ]),
           const Divider(height: 1),
         ],
       ),
