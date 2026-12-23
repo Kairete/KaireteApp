@@ -62,6 +62,22 @@ class ResourcesApi {
     return ResourceJson.from(raw);
   }
 
+  Future<ResourceJson> review(int resourceId, int reviewId) async {
+    final data = await _get('api/resource-reviews/$reviewId/');
+    final raw = data['review'];
+    if (raw is! Map ||
+        JsonParse.intValue(raw['resource_rating_id']) != reviewId ||
+        JsonParse.intValue(raw['resource_id'] ??
+          (raw['Resource'] is Map ? raw['Resource']['resource_id'] : null)) != resourceId) {
+      throw StateError('Recensione non disponibile.');
+    }
+    return ResourceJson.from(raw);
+  }
+
+  Future<ResourcePageData> updates(int id, int pageNumber) async =>
+      page(await _get('api/resources/$id/updates', query: {'page': pageNumber}),
+          'updates', pageNumber);
+
   Future<ResourcePageData> reviews(int id, int pageNumber) async =>
       page(await _get('api/resources/$id/reviews', query: {'page': pageNumber}),
           'reviews', pageNumber);

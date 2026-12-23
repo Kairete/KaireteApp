@@ -20,6 +20,8 @@ class OmnifeedItemId {
   static const typeBlogPost = 4;
   static const typeMedia = 5;
   static const typeSocialNewsArticle = 6;
+  static const typeResource = 7;
+  static const typeResourceReview = 8;
 
   static int encode(int type, int nativeId) => type * multiplier + nativeId;
 
@@ -98,6 +100,66 @@ class OmnifeedFeed {
   }
 }
 
+/// Data specific to XFRM feed entries. Review IDs are distinct from resource IDs.
+class OmnifeedResourceData {
+  const OmnifeedResourceData({
+    required this.resourceId,
+    this.ratingId = 0,
+    this.rating = 0,
+    this.version = '',
+    this.reviewCount = 0,
+    this.downloadCount = 0,
+    this.viewCount = 0,
+    this.discussionThreadId = 0,
+    this.voteScore = 0,
+    this.votingSupported = false,
+    this.canVote = false,
+    this.canReact = false,
+    this.canDownload = false,
+    this.previewHasMore = false,
+    this.resourceUrl,
+    this.downloadUrl,
+    this.iconUrl,
+  });
+  final int resourceId, ratingId, reviewCount, downloadCount, viewCount,
+      discussionThreadId, voteScore;
+  final double rating;
+  final String version;
+  final bool votingSupported, canVote, canReact, canDownload, previewHasMore;
+  final String? resourceUrl, downloadUrl, iconUrl;
+
+  static OmnifeedResourceData? parse(Map<String, dynamic> json, int itemId) {
+    final type = json['content_type']?.toString();
+    final isReview = type == 'resource_review' ||
+        OmnifeedItemId.decodeType(itemId) == OmnifeedItemId.typeResourceReview;
+    if (!isReview && type != 'resource' &&
+        OmnifeedItemId.decodeType(itemId) != OmnifeedItemId.typeResource) return null;
+    final id = JsonParse.intValue(json['resource_id'] ??
+        (isReview ? null : json['content_id'] ?? OmnifeedItemId.decodeNativeId(itemId)));
+    if (id <= 0) return null;
+    return OmnifeedResourceData(
+      resourceId: id,
+      ratingId: isReview ? JsonParse.intValue(json['resource_rating_id'] ??
+          json['content_id'] ?? OmnifeedItemId.decodeNativeId(itemId)) : 0,
+      rating: double.tryParse((json[isReview ? 'rating' : 'rating_avg'] ?? 0).toString()) ?? 0,
+      version: json['version_string']?.toString() ?? '',
+      reviewCount: JsonParse.intValue(json['review_count'] ?? json['real_review_count']),
+      downloadCount: JsonParse.intValue(json['download_count']),
+      viewCount: JsonParse.intValue(json['view_count']),
+      discussionThreadId: isReview ? 0 : JsonParse.intValue(json['discussion_thread_id']),
+      voteScore: JsonParse.intValue(json['vote_score']),
+      votingSupported: JsonParse.boolValue(json['voting_supported']),
+      canVote: JsonParse.boolValue(json['can_vote']),
+      canReact: !isReview && JsonParse.boolValue(json['can_react']),
+      canDownload: !isReview && JsonParse.boolValue(json['can_download']),
+      previewHasMore: JsonParse.boolValue(json['preview_has_more']),
+      resourceUrl: (json['resource_url'] ?? (isReview ? null : json['view_url']))?.toString(),
+      downloadUrl: json['download_url']?.toString(),
+      iconUrl: json['icon_url']?.toString(),
+    );
+  }
+}
+
 class OmnifeedItem {
   OmnifeedItem({
     required this.itemId,
@@ -140,6 +202,7 @@ class OmnifeedItem {
     this.isPaidContent = false,
     this.canViewFull = true,
     this.previewCtaLabel,
+    this.resourceData,
   });
 
   final int itemId;
@@ -183,6 +246,7 @@ class OmnifeedItem {
   final bool isPaidContent;
   final bool canViewFull;
   final String? previewCtaLabel;
+  final OmnifeedResourceData? resourceData;
 
   String? get continueLabel {
     final cta = previewCtaLabel?.trim();
@@ -228,6 +292,10 @@ class OmnifeedItem {
         return 'xfmg_media';
       case OmnifeedItemId.typeSocialNewsArticle:
         return 'social_news_article';
+      case OmnifeedItemId.typeResource:
+        return 'resource';
+      case OmnifeedItemId.typeResourceReview:
+        return 'resource_review';
       default:
         return explicit ?? '';
     }
@@ -421,6 +489,10 @@ class OmnifeedItem {
         return 'Gruppo';
       case 'xfmg_media':
         return 'Media';
+      case 'resource':
+        return 'Risorsa';
+      case 'resource_review':
+        return 'Recensione';
       default:
         return contentType ?? 'Contenuto';
     }
@@ -695,6 +767,12 @@ class OmnifeedItem {
       case 'xfmg_media':
         encodedType = OmnifeedItemId.typeMedia;
         break;
+      case 'resource':
+        encodedType = OmnifeedItemId.typeResource;
+        break;
+      case 'resource_review':
+        encodedType = OmnifeedItemId.typeResourceReview;
+        break;
       default:
         return 0;
     }
@@ -755,6 +833,7 @@ class OmnifeedItem {
       isPaidContent: isPaidContent,
       canViewFull: canViewFull,
       previewCtaLabel: previewCtaLabel,
+      resourceData: resourceData,
     );
   }
 
@@ -959,7 +1038,7 @@ class OmnifeedItem {
           (resolvedItemId > 0
               ? OmnifeedItemId.decodeNativeId(resolvedItemId)
               : null),
-      contentTitle: json['ContentTitle']?.toString(),
+      contentTitle: (json['ContentTitle'] ?? json['resource_title'])?.toString(),
       messagePlainText: json['message_plain_text']?.toString(),
       messageParsed: json['message_parsed']?.toString(),
       itemDate: JsonParse.intOrNull(json['item_date']),
@@ -1005,6 +1084,7 @@ class OmnifeedItem {
       isPaidContent: isPaidContent,
       canViewFull: canViewFull,
       previewCtaLabel: previewCtaLabel,
+      resourceData: OmnifeedResourceData.parse(json, resolvedItemId),
     );
   }
 
@@ -1088,6 +1168,7 @@ class OmnifeedItem {
       tags: tags,
       attachments: attachments,
       linkPreviews: linkPreviews,
+      resourceData: resourceData,
     );
   }
 
@@ -1131,6 +1212,7 @@ class OmnifeedItem {
       attachments: attachments.isNotEmpty ? attachments : other.attachments,
       linkPreviews:
           linkPreviews.isNotEmpty ? linkPreviews : other.linkPreviews,
+      resourceData: resourceData ?? other.resourceData,
     );
   }
 

@@ -7,6 +7,10 @@ import 'package:kairete/core/utils/json_parse.dart';
 import 'package:kairete/features/forum/pages/thread_detail_page.dart';
 import 'package:kairete/features/omnifeed/utils/omnifeed_navigation.dart';
 import 'package:kairete/features/resources/services/resources_api.dart';
+import 'package:kairete/features/feed/widgets/feed_card_widgets.dart';
+import 'package:kairete/features/omnifeed/models/omnifeed_item.dart';
+import 'package:kairete/features/omnifeed/utils/omnifeed_time.dart';
+import 'package:kairete/features/omnifeed/widgets/omnifeed_resource_card.dart';
 
 String _error(Object? error) => error is DioException
     ? XenforoApi.connectionMessage(error)
@@ -37,6 +41,22 @@ Widget _errorView(Object? error, VoidCallback retry) => Center(
         Text(_error(error), textAlign: TextAlign.center),
         TextButton(onPressed: retry, child: const Text('Riprova')),
       ])));
+
+OmnifeedItem _resourceFeedItem(ResourceJson r) {
+  final id = JsonParse.intValue(r['resource_id']);
+  return OmnifeedItem.fromFeedJson({
+    ...r,
+    'item_id': OmnifeedItemId.encode(OmnifeedItemId.typeResource, id),
+    'content_id': id, 'content_type': 'resource',
+    'ContentTitle': r['title'], 'message_plain_text': r['tag_line'],
+    'item_date': r['resource_date'],
+    'version_string': _version(r),
+    'preview_has_more': true,
+    // Catalog payloads do not guarantee that the associated thread is visible.
+    'discussion_thread_id': 0,
+    'review_count': r['real_review_count'] ?? r['review_count'],
+  });
+}
 
 class ResourcesPage extends StatefulWidget {
   const ResourcesPage({super.key});
@@ -130,25 +150,13 @@ class _ResourcesPageState extends State<ResourcesPage> {
                 if (data.items.isEmpty)
                   const Padding(padding: EdgeInsets.all(24), child: Text('Nessuna risorsa disponibile.')),
                 for (final r in data.items)
-                  Card(margin: const EdgeInsets.fromLTRB(8, 3, 8, 3),
-                    color: Colors.white, child: ListTile(
-                      leading: CircleAvatar(backgroundColor: AppTheme.brandPrimary.withOpacity(.10),
-                        child: Icon(Icons.folder_outlined, color: AppTheme.brandPrimary)),
-                      title: Text(_str(r['title']), style: const TextStyle(fontWeight: FontWeight.w600)),
-                      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        if (_str(r['tag_line']).isNotEmpty) Text(_str(r['tag_line']), maxLines: 2,
-                          overflow: TextOverflow.ellipsis),
-                        Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [if (_author(r).isNotEmpty) Text(_author(r)),
-                            if (_version(r).isNotEmpty) Text(_version(r)),
-                            _stars(r['rating_avg']),
-                            Text('${JsonParse.intValue(r['download_count'])} download')]),
-                      ]),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: JsonParse.intValue(r['resource_id']) <= 0 ? null : () =>
-                        Navigator.of(context).push(MaterialPageRoute<void>(
-                          builder: (_) => ResourceDetailPage(resourceId: JsonParse.intValue(r['resource_id'])))),
-                    )),
+                  if (JsonParse.intValue(r['resource_id']) > 0)
+                    Builder(builder: (_) {
+                      final item = _resourceFeedItem(r);
+                      return OmnifeedResourceCard(item: item,
+                        onAuthorTap: item.author?.userId == null ? null :
+                          () => OmnifeedNavigation.openAuthor(item));
+                    }),
                 _Paging(page: _page, last: data.lastPage, onPage: (p) {
                   setState(() { _page = p; _items = _load(); });
                 }),
@@ -175,8 +183,10 @@ class _Paging extends StatelessWidget {
 }
 
 class ResourceDetailPage extends StatefulWidget {
-  const ResourceDetailPage({super.key, required this.resourceId});
+  const ResourceDetailPage({super.key, required this.resourceId, this.initialReviews = false, this.reviewId});
   final int resourceId;
+  final bool initialReviews;
+  final int? reviewId;
   @override
   State<ResourceDetailPage> createState() => _ResourceDetailPageState();
 }
@@ -204,42 +214,89 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
       final visible = !r.containsKey('can_view_full') || JsonParse.boolValue(r['can_view_full']);
       final html = visible ? _str(r['description_parsed']) : '';
       final description = visible ? _str(r['description']) : '';
-      return DefaultTabController(length: 2, child: Scaffold(
-        appBar: AppBar(title: Text(_str(r['title']), maxLines: 1, overflow: TextOverflow.ellipsis),
-          bottom: const TabBar(tabs: [Tab(text: 'Risorsa'), Tab(text: 'Recensioni')]),
-          actions: [IconButton(onPressed: _reload, icon: const Icon(Icons.refresh), tooltip: 'Aggiorna')]),
-        body: TabBarView(children: [
-          ListView(padding: const EdgeInsets.all(16), children: [
-            Text(_str(r['title']), style: Theme.of(context).textTheme.headlineSmall),
-            if (_str(r['tag_line']).isNotEmpty) Text(_str(r['tag_line'])),
-            const SizedBox(height: 8),
-            Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              _stars(r['rating_avg']),
-              Text('${JsonParse.intValue(r['download_count'])} download'),
-              if (_version(r).isNotEmpty) Text('Versione ${_version(r)}'),
-            ]),
-            if (_author(r).isNotEmpty)
-              Align(alignment: Alignment.centerLeft, child: TextButton(
-                onPressed: authorId > 0 ? () => OmnifeedNavigation.openUserProfile(authorId) : null,
-                child: Text(_author(r)))),
-            const Divider(),
-            if (html.isNotEmpty) Html(data: html)
-            else if (description.isNotEmpty) Text(description),
-            if (thread > 0)
-              OutlinedButton.icon(
+      final feedItem = _resourceFeedItem(r);
+      final meta = feedItem.resourceData!;
+      final date = formatOmnifeedCardDate(feedItem.itemDate);
+      return DefaultTabController(length: 4, initialIndex: widget.initialReviews ? 1 : 0,
+        child: Scaffold(
+          backgroundColor: AppTheme.feedFooterBg,
+          appBar: AppBar(title: const Text('Risorse'),
+            actions: [IconButton(onPressed: _reload, icon: const Icon(Icons.refresh), tooltip: 'Aggiorna')]),
+          body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            FeedCardAuthorHeader(
+              avatarUrl: feedItem.author?.avatarUrl,
+              authorName: _author(r),
+              moduleLabel: feedItem.categoryLabel,
+              dateLabel: date,
+              metaTrailing: Wrap(spacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Text('◉ ${meta.viewCount}', style: const TextStyle(fontSize: 11)),
+                Text('↓ ${meta.downloadCount}', style: const TextStyle(fontSize: 11)),
+                _stars(r['rating_avg']),
+                Text('${meta.reviewCount} recensioni', style: const TextStyle(fontSize: 11)),
+              ]),
+              onAuthorTap: authorId > 0 ? () => OmnifeedNavigation.openUserProfile(authorId) : null,
+              trailing: const SizedBox.shrink()),
+            feedCardDivider,
+            Container(color: Colors.white, padding: const EdgeInsets.all(9),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  FeedCardAvatar(url: OmnifeedResourceCard.safeUrl(meta.iconUrl)?.toString(),
+                    name: _str(r['title']), size: 32),
+                  const SizedBox(width: 6),
+                  Expanded(child: Wrap(spacing: 5, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    Text(_str(r['title']), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+                    if (meta.version.isNotEmpty) Text(meta.version,
+                      style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+                  ])),
+                ]),
+                if (feedItem.tags.isNotEmpty)
+                  FeedCardTagsContinueRow(tags: feedItem.tags, embeddedInBody: true),
+              ])),
+            ColoredBox(color: AppTheme.brandPrimary, child: TabBar(
+              isScrollable: true, tabAlignment: TabAlignment.start,
+              labelColor: AppTheme.brandPrimary, unselectedLabelColor: Colors.white,
+              indicator: const BoxDecoration(color: Colors.white),
+              indicatorSize: TabBarIndicatorSize.tab,
+              labelPadding: const EdgeInsets.symmetric(horizontal: 10),
+              tabs: [
+                const Tab(text: 'Panoramica'),
+                Tab(text: 'Recensioni (${meta.reviewCount})'),
+                const Tab(text: 'Cronologia'),
+                const Tab(text: 'Discussione'),
+              ])),
+            Expanded(child: TabBarView(children: [
+              ColoredBox(color: Colors.white, child: ListView(padding: const EdgeInsets.all(12), children: [
+                if (_str(r['tag_line']).isNotEmpty) Text(_str(r['tag_line'])),
+                if (html.isNotEmpty) Html(data: html)
+                else if (description.isNotEmpty) Text(description),
+                const SizedBox(height: 8),
+                Builder(builder: (context) => Wrap(spacing: 6, runSpacing: 4, children: [
+                  OutlinedButton.icon(icon: const Icon(Icons.forum_outlined, size: 16),
+                    onPressed: thread > 0 ? () => DefaultTabController.of(context).animateTo(3) : null,
+                    label: const Text('Commenti')),
+                  FilledButton.icon(icon: const Icon(Icons.star_outline, size: 16),
+                    onPressed: () => DefaultTabController.of(context).animateTo(1),
+                    label: Text('Recensioni (${meta.reviewCount})'),
+                    style: FilledButton.styleFrom(backgroundColor: AppTheme.brandPrimary)),
+                ])),
+              ])),
+              _Reviews(resourceId: widget.resourceId, reviewId: widget.reviewId),
+              _ResourceHistory(resourceId: widget.resourceId),
+              Center(child: thread > 0 ? OutlinedButton.icon(
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
                   builder: (_) => ThreadDetailPage(threadId: thread))),
-                icon: const Icon(Icons.forum_outlined), label: const Text('Discussione')),
+                icon: const Icon(Icons.forum_outlined), label: const Text('Apri la discussione'))
+                : const Text('Discussione non disponibile.')),
+            ])),
           ]),
-          _Reviews(resourceId: widget.resourceId),
-        ]),
-      ));
+        ));
     });
 }
 
 class _Reviews extends StatefulWidget {
-  const _Reviews({required this.resourceId});
+  const _Reviews({required this.resourceId, this.reviewId});
   final int resourceId;
+  final int? reviewId;
   @override
   State<_Reviews> createState() => _ReviewsState();
 }
@@ -249,7 +306,20 @@ class _ReviewsState extends State<_Reviews> {
   late Future<ResourcePageData> _reviews;
   @override
   void initState() { super.initState(); _reviews = _load(); }
-  Future<ResourcePageData> _load() => _api.reviews(widget.resourceId, _page);
+  Future<ResourcePageData> _load() async {
+    final page = await _api.reviews(widget.resourceId, _page);
+    final selected = widget.reviewId;
+    if (_page != 1 || selected == null || selected <= 0) return page;
+    final rows = page.items.toList();
+    final index = rows.indexWhere((r) => JsonParse.intValue(r['resource_rating_id']) == selected);
+    if (index >= 0) {
+      rows.insert(0, rows.removeAt(index));
+    } else {
+      try { rows.insert(0, await _api.review(widget.resourceId, selected)); }
+      catch (_) { throw StateError('La recensione selezionata non è disponibile.'); }
+    }
+    return ResourcePageData(rows, page.lastPage);
+  }
   @override
   Widget build(BuildContext context) => FutureBuilder<ResourcePageData>(
     future: _reviews,
@@ -260,19 +330,104 @@ class _ReviewsState extends State<_Reviews> {
       return ListView(padding: const EdgeInsets.all(8), children: [
         if (data.items.isEmpty) const Padding(padding: EdgeInsets.all(16), child: Text('Nessuna recensione.')),
         for (final r in data.items)
-          Card(child: Padding(padding: const EdgeInsets.all(12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_author(r), style: const TextStyle(fontWeight: FontWeight.bold)),
-              _stars(r['rating']),
-              const SizedBox(height: 4),
-              Text(_str(r['message'])),
-              if (_str(r['author_response']).isNotEmpty) ...[
-                const Divider(), const Text('Risposta dell’autore', style: TextStyle(fontWeight: FontWeight.w600)),
-                Text(_str(r['author_response'])),
-              ],
-            ]))),
+          _ReviewRow(review: r),
         _Paging(page: _page, last: data.lastPage, onPage: (p) {
           setState(() { _page = p; _reviews = _load(); });
+        }),
+      ]);
+    });
+}
+
+class _ReviewRow extends StatelessWidget {
+  const _ReviewRow({required this.review});
+  final ResourceJson review;
+  @override
+  Widget build(BuildContext context) {
+    final isAnon = JsonParse.boolValue(review['is_anonymous']);
+    final user = review['User'];
+    final id = isAnon ? 0 : JsonParse.intValue(review['user_id'] ??
+        (user is Map ? user['user_id'] : null));
+    final avatar = !isAnon && user is Map ? user['avatar_urls'] : null;
+    final url = avatar is Map ? (avatar['s'] ?? avatar['m'])?.toString() : null;
+    final response = _str(review['author_response']);
+    final date = formatOmnifeedCardDate(JsonParse.intOrNull(review['rating_date']));
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 5),
+      decoration: const BoxDecoration(color: Colors.white,
+        border: Border(bottom: BorderSide(color: AppTheme.cardBorder))),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        FeedCardAvatar(url: url, name: _author(review), size: 32,
+          onTap: id > 0 ? () => OmnifeedNavigation.openUserProfile(id) : null),
+        const SizedBox(width: 8),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Wrap(spacing: 4, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            InkWell(onTap: id > 0 ? () => OmnifeedNavigation.openUserProfile(id) : null,
+              child: Text(_author(review), style: TextStyle(fontSize: 13,
+                fontWeight: FontWeight.w600, color: AppTheme.brandPrimary))),
+            _stars(review['rating']),
+            if (date.isNotEmpty) Text(date, style: const TextStyle(fontSize: 11,
+              color: AppTheme.textSecondary)),
+            if (_version(review).isNotEmpty) Text('Versione: ${_version(review)}',
+              style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+          ]),
+          const SizedBox(height: 3),
+          Text(_str(review['message']), style: const TextStyle(fontSize: 14, color: Colors.black)),
+          if (review.containsKey('vote_score'))
+            Text('Utilità: ${JsonParse.intValue(review['vote_score'])}',
+              style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+          if (response.isNotEmpty)
+            Container(margin: const EdgeInsets.only(top: 5),
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(color: AppTheme.feedItemChromeBg,
+                border: Border(left: BorderSide(color: AppTheme.brandPrimary, width: 2))),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const FeedCardAvatar(name: 'Autore', size: 25),
+                const SizedBox(width: 6),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Risposta dell’autore', style: TextStyle(fontSize: 12,
+                    fontWeight: FontWeight.w600, color: AppTheme.brandPrimary)),
+                  Text(response, style: const TextStyle(fontSize: 13)),
+                ])),
+              ])),
+        ])),
+      ]),
+    );
+  }
+}
+
+class _ResourceHistory extends StatefulWidget {
+  const _ResourceHistory({required this.resourceId});
+  final int resourceId;
+  @override
+  State<_ResourceHistory> createState() => _ResourceHistoryState();
+}
+class _ResourceHistoryState extends State<_ResourceHistory> {
+  final _api = ResourcesApi();
+  int _page = 1;
+  late Future<ResourcePageData> _updates;
+  @override
+  void initState() { super.initState(); _updates = _api.updates(widget.resourceId, _page); }
+  @override
+  Widget build(BuildContext context) => FutureBuilder<ResourcePageData>(
+    future: _updates,
+    builder: (context, snap) {
+      if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+      if (snap.hasError) return _errorView(snap.error,
+        () => setState(() => _updates = _api.updates(widget.resourceId, _page)));
+      final data = snap.data!;
+      return ListView(padding: const EdgeInsets.all(8), children: [
+        if (data.items.isEmpty) const Padding(padding: EdgeInsets.all(16), child: Text('Nessun aggiornamento.')),
+        for (final update in data.items)
+          Card(child: ListTile(
+            title: Text(_str(update['title'])),
+            subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(formatOmnifeedCardDate(JsonParse.intOrNull(update['post_date']))),
+              if (_str(update['message_parsed']).isNotEmpty) Html(data: _str(update['message_parsed']))
+              else Text(_str(update['message'])),
+            ]),
+          )),
+        _Paging(page: _page, last: data.lastPage, onPage: (p) {
+          setState(() { _page = p; _updates = _api.updates(widget.resourceId, _page); });
         }),
       ]);
     });
