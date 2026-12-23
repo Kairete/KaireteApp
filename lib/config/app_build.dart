@@ -5,8 +5,8 @@ import 'package:kairete/config/app_config.dart';
 class AppBuild {
   AppBuild._();
 
-  static const label = 'ms115';
-  static const stamp = '20261217';
+  static const label = 'ms117-resources-alpha1';
+  static const stamp = '20261223';
 
   /// Titolo corto per AppBar (evita i "…" che nascondono msXX).
   static String get appBarTitle {

@@ -13,6 +13,8 @@ import 'package:kairete/features/alerts/pages/alerts_page.dart';
 import 'package:kairete/features/auth/controllers/auth_flow_controller.dart';
 import 'package:kairete/features/omnifeed/utils/omnifeed_navigation.dart';
 
+import 'package:kairete/features/resources/pages/resources_page.dart';
+
 /// Menu laterale allineato alla sidebar account del web XenForo
 /// (`account_wrapper`) + Wallet Kairete. Tutte le voci sono native.
 class HomeSideMenu extends StatelessWidget {
@@ -82,6 +84,12 @@ class HomeSideMenu extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 children: [
+                  const _SectionHeader('Esplora'),
+                  _MenuTile(
+                    icon: Icons.folder_outlined,
+                    label: 'Risorse',
+                    onTap: () => _openPage(context, const ResourcesPage()),
+                  ),
                   const _SectionHeader('Il tuo account'),
                   _MenuTile(
                     icon: Icons.person_outline,
