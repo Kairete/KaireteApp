@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:kairete/features/resources/pages/resource_detail_page.dart';
+import 'package:kairete/features/forum/pages/thread_detail_page.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:kairete/core/theme/app_theme.dart';
 import 'package:kairete/features/feed/widgets/feed_card_widgets.dart';
@@ -32,9 +34,36 @@ class OmnifeedResourceCard extends StatelessWidget {
     return uri;
   }
 
-  /// Temporary bridge to the original web content. Native resource detail and
-  /// interaction controllers will replace this when their API is available.
+  /// Native details; external navigation remains only for downloads.
   Future<void> _open(BuildContext context, String? url) async {
+    final data = item.resourceData;
+    if (data != null && data.resourceId > 0 && url != data.downloadUrl) {
+      final review = item.resolvedContentType == 'resource_review';
+      if (!review && url == data.commentsUrl && data.discussionThreadId > 0) {
+        await Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => ThreadDetailPage(
+            threadId: data.discussionThreadId,
+            forumTitle: item.contentTitle,
+          ),
+        ));
+        return;
+      }
+      final selectedReview = review && (url == item.viewUrl || url == data.commentsUrl);
+      await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => ResourceDetailPage(
+          resourceId: data.resourceId,
+          reviewId: selectedReview ? data.ratingId : null,
+          initialReviews: selectedReview || url == data.reviewsUrl,
+          discussionThreadId: data.discussionThreadId,
+          downloadUrl: data.downloadUrl,
+        ),
+      ));
+      return;
+    }
+    await _openWeb(context, url);
+  }
+
+  Future<void> _openWeb(BuildContext context, String? url) async {
     final uri = _safeUri(url);
     if (uri == null) return;
     try {
@@ -50,9 +79,9 @@ class OmnifeedResourceCard extends StatelessWidget {
   }
 
   Widget _link(BuildContext context, String label, String? url,
-      {IconData? icon}) {
+      {IconData? icon, bool webOnly = false}) {
     return TextButton(
-      onPressed: _safeUri(url) == null ? null : () => _open(context, url),
+      onPressed: _safeUri(url) == null ? null : () => webOnly ? _openWeb(context, url) : _open(context, url),
       style: TextButton.styleFrom(
         backgroundColor: AppTheme.brandPrimary,
         foregroundColor: Colors.white,
@@ -268,9 +297,9 @@ class OmnifeedResourceCard extends StatelessWidget {
                 if (data.votingSupported)
                   Text('Utilità: ${data.voteScore}', style: meta),
                 if (data.canVote)
-                  _link(context, 'Vota', item.viewUrl),
+                  _link(context, 'Vota', item.viewUrl, webOnly: true),
                 if (_safeUri(data.commentsUrl) != null)
-                  _link(context, 'Commenti', data.commentsUrl),
+                  _link(context, 'Commenti', data.commentsUrl, webOnly: true),
                 _link(context, 'Vedi risorsa', resourceUrl),
               ] else ...[
                 if (data.discussionThreadId > 0)
