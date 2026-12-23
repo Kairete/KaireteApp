@@ -10,6 +10,7 @@ import 'package:kairete/features/media/utils/media_navigation.dart';
 import 'package:kairete/features/media/widgets/media_thumbnail.dart';
 import 'package:kairete/features/omnifeed/models/omnifeed_item.dart';
 import 'package:kairete/features/omnifeed/utils/omnifeed_time.dart';
+import 'package:kairete/features/omnifeed/widgets/omnifeed_resource_card.dart';
 
 /// Card feed in stile app legacy (screenshot Kairete).
 class OmnifeedCard extends StatelessWidget {
@@ -62,6 +63,11 @@ class OmnifeedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (item.resourceData != null &&
+        (item.resolvedContentType == 'resource' ||
+            item.resolvedContentType == 'resource_review')) {
+      return OmnifeedResourceCard(item: item, onAuthorTap: onAuthorTap);
+    }
     final author = item.author;
     final isSocialNews = item.contentType == 'social_news_article';
     final isMedia = item.contentType == 'xfmg_media';
