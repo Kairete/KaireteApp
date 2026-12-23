@@ -22,6 +22,7 @@ class ResourceDetailPage extends StatefulWidget {
     this.reviewId,
     this.discussionThreadId = 0,
     this.initialReviews = false,
+    this.initialComments = false,
     this.downloadUrl,
   });
 
@@ -29,6 +30,7 @@ class ResourceDetailPage extends StatefulWidget {
   final int? reviewId;
   final int discussionThreadId;
   final bool initialReviews;
+  final bool initialComments;
   final String? downloadUrl;
 
   @override
@@ -308,8 +310,8 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
       final description = full ? data['description_parsed']?.toString() : null;
       final owner = JsonParse.intValue(data['user_id']);
       return DefaultTabController(
-        length: 2,
-        initialIndex: widget.initialReviews || widget.reviewId != null ? 1 : 0,
+        length: threadId > 0 && !AppConfig.isTenantApp ? 3 : 2,
+        initialIndex: widget.initialReviews || widget.reviewId != null ? 1 : (widget.initialComments && threadId > 0 && !AppConfig.isTenantApp ? 2 : 0),
         child: Scaffold(
           appBar: AppBar(title: Text(title), actions: [
             IconButton(onPressed: _busy ? null : _reload, icon: const Icon(Icons.refresh)),
@@ -325,7 +327,9 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
                   Text(data['version']?.toString() ?? ''),
                 ],
               )),
-              const TabBar(tabs: [Tab(text: 'Risorsa'), Tab(text: 'Recensioni')]),
+              TabBar(tabs: [const Tab(text: 'Risorsa'), const Tab(text: 'Recensioni'),
+                if (threadId > 0 && !AppConfig.isTenantApp) const Tab(text: 'Commenti'),
+              ]),
               if (_busy) const LinearProgressIndicator(),
               Expanded(child: TabBarView(children: [
                 ListView(padding: const EdgeInsets.all(8), children: [
@@ -341,7 +345,7 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
                       count: JsonParse.intValue(data['reaction_count']),
                       reactionId: JsonParse.intValue(data['visitor_reaction_id']),
                     ),
-                    if (threadId > 0)
+                    if (threadId > 0 && AppConfig.isTenantApp)
                       OutlinedButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                         builder: (_) => ThreadDetailPage(threadId: threadId, forumTitle: title),
                       )), child: const Text('Commenti')),
@@ -355,6 +359,10 @@ class _ResourceDetailPageState extends State<ResourceDetailPage> {
                         child: const Text('Scrivi una recensione')),
                   Expanded(child: _reviewList()),
                 ]),
+                if (threadId > 0 && !AppConfig.isTenantApp)
+                  ListView(padding: const EdgeInsets.all(8), children: [
+                    ReviewConversation.resource(resourceId: widget.resourceId),
+                  ]),
               ])),
             ],
           ),
