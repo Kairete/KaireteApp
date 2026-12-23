@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:kairete/core/api/app_api.dart';
+import 'package:kairete/core/api/xenforo_api.dart';
 import 'package:kairete/core/utils/json_parse.dart';
 import 'package:kairete/features/resources/services/resource_mobile_service.dart';
 import 'package:kairete/features/resources/widgets/resource_reaction_button.dart';
 
 class ReviewConversation extends StatefulWidget {
-  const ReviewConversation({super.key, required this.reviewId});
-  final int reviewId;
+  const ReviewConversation({super.key, required int reviewId})
+      : reviewId = reviewId, resourceId = null;
+  const ReviewConversation.resource({super.key, required int resourceId})
+      : resourceId = resourceId, reviewId = null;
+  final int? reviewId;
+  final int? resourceId;
   @override
   State<ReviewConversation> createState() => _ReviewConversationState();
 }
@@ -22,8 +28,8 @@ class _ReviewConversationState extends State<ReviewConversation> {
   Future<void> _load({bool append = false}) async {
     if (mounted) setState(() { _loading = true; _error = false; });
     try {
-      final result = await _service.get('review-conversation', {
-        'review_id': widget.reviewId, 'after': append ? _cursor : 0,
+      final result = await _service.get(widget.resourceId == null ? 'review-conversation' : 'resource-comments', {
+        ..._target, 'after': append ? _cursor : 0,
       });
       if (!mounted) return;
       final raw = result['conversation'];
@@ -41,6 +47,8 @@ class _ReviewConversationState extends State<ReviewConversation> {
     } catch (_) { if (mounted) setState(() => _error = true); }
     finally { if (mounted) setState(() => _loading = false); }
   }
+  Map<String, dynamic> get _target => widget.resourceId == null
+      ? {'review_id': widget.reviewId} : {'resource_id': widget.resourceId};
   Future<void> _reply(int parent) async {
     final text = TextEditingController();
     final result = await showDialog<String>(context: context,
@@ -52,7 +60,7 @@ class _ReviewConversationState extends State<ReviewConversation> {
         ]));
     text.dispose();
     if (result == null || result.isEmpty || !mounted) return;
-    await _write('review-comment', {'message': result, 'parent_comment_id': parent});
+    await _write(widget.resourceId == null ? 'review-comment' : 'resource-comment', {'message': result, 'parent_comment_id': parent});
   }
   Future<void> _delete(int id) async {
     final confirmed = await showDialog<bool>(context: context, builder: (context) =>
@@ -66,7 +74,14 @@ class _ReviewConversationState extends State<ReviewConversation> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      await _service.post(action, {'review_id': widget.reviewId, ...body});
+      if (widget.resourceId != null && action == 'review-comment-delete') {
+        await AppApi.instance.applySession();
+        final result = await AppApi.instance.xenforo.delete('api/posts/${body['comment_id']}');
+        final error = XenforoApi.firstErrorMessage(result);
+        if (error != null || result['success'] != true) throw StateError(error ?? 'Operazione non confermata.');
+      } else {
+        await _service.post(action, {..._target, ...body});
+      }
       if (mounted) await _load();
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
@@ -76,8 +91,8 @@ class _ReviewConversationState extends State<ReviewConversation> {
   Widget _reaction(Map<String, dynamic> data, {int? commentId}) =>
       ResourceReactionButton(
         key: ValueKey(commentId ?? 'reply'),
-        target: {'kind': commentId == null ? 'review_reply' : 'review_comment',
-          'review_id': widget.reviewId, if (commentId != null) 'comment_id': commentId},
+        target: {'kind': widget.resourceId != null ? 'resource_comment' : (commentId == null ? 'review_reply' : 'review_comment'),
+          ..._target, if (commentId != null) 'comment_id': commentId},
         canReact: data['can_react'] == true,
         count: JsonParse.intValue(data['reaction_count']),
         reactionId: JsonParse.intValue(data['visitor_reaction_id']),
@@ -100,7 +115,7 @@ class _ReviewConversationState extends State<ReviewConversation> {
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-        _reaction(meta),
+        if (widget.resourceId == null) _reaction(meta),
         if (meta['can_discuss'] == true)
           TextButton(onPressed: _busy ? null : () => _reply(0), child: const Text('Rispondi')),
       ]),
