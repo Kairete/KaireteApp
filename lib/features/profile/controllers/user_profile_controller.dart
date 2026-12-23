@@ -23,8 +23,9 @@ import 'package:kairete/features/omnifeed/utils/omnifeed_navigation.dart';
 import 'package:kairete/features/profile/models/user_profile.dart';
 import 'package:kairete/features/profile/pages/user_follow_list_page.dart';
 import 'package:kairete/features/profile/services/profile_service.dart';
+import 'package:kairete/features/resources/services/resource_mobile_service.dart';
 
-enum ProfileTab { feed, media, about }
+enum ProfileTab { feed, media, about, resources, reviewsGiven, reviewsReceived }
 
 class UserProfileController extends GetxController with AppWidgetsListMixin {
   UserProfileController({required this.userId});
@@ -39,6 +40,14 @@ class UserProfileController extends GetxController with AppWidgetsListMixin {
   final items = <OmnifeedItem>[].obs;
   final mediaItems = <MediaItem>[].obs;
   final selectedTab = ProfileTab.feed.obs;
+  final resourceTabs = <ProfileTab>[].obs;
+  final resourceItems = <OmnifeedItem>[].obs;
+  final resourceLoading = false.obs;
+  final resourceMore = false.obs;
+  final resourceError = ''.obs;
+  int _resourcePage = 1;
+  int _resourceGeneration = 0;
+  final _resources = ResourceMobileService();
   final isLoading = true.obs;
   final isFeedLoading = false.obs;
   final isMediaLoading = false.obs;
@@ -85,6 +94,7 @@ class UserProfileController extends GetxController with AppWidgetsListMixin {
   void selectTab(ProfileTab tab) {
     if (selectedTab.value == tab) return;
     selectedTab.value = tab;
+    if (resourceTabs.contains(tab)) loadResourceTab();
     if (tab == ProfileTab.media && !_mediaLoaded) {
       loadMedia();
     }
@@ -101,6 +111,7 @@ class UserProfileController extends GetxController with AppWidgetsListMixin {
       _mediaLoaded = false;
       mediaItems.clear();
       await loadFeed();
+      await loadResourceTabs();
       if (selectedTab.value == ProfileTab.media) {
         await loadMedia();
       }
@@ -138,6 +149,51 @@ class UserProfileController extends GetxController with AppWidgetsListMixin {
       AppToast.error('Impossibile caricare il feed del profilo.');
     } finally {
       isFeedLoading.value = false;
+    }
+  }
+
+  Future<void> loadResourceTabs() async {
+    try {
+      final result = await _resources.profileTabs(userId);
+      resourceTabs.assignAll([
+        if (result['resources'] == true) ProfileTab.resources,
+        if (result['given'] == true) ProfileTab.reviewsGiven,
+        if (result['received'] == true) ProfileTab.reviewsReceived,
+      ]);
+      if (resourceTabs.contains(selectedTab.value)) await loadResourceTab();
+    } catch (_) {
+      resourceTabs.clear();
+    }
+  }
+
+  Future<void> loadResourceTab({bool append = false}) async {
+    final tab = selectedTab.value;
+    final kind = switch (tab) {
+      ProfileTab.resources => 'resources',
+      ProfileTab.reviewsGiven => 'given',
+      ProfileTab.reviewsReceived => 'received',
+      _ => null,
+    };
+    if (kind == null || (append && resourceLoading.value)) return;
+    if (!append) {
+      _resourcePage = 1;
+      resourceItems.clear();
+      resourceMore.value = false;
+    }
+    final generation = ++_resourceGeneration;
+    resourceLoading.value = true;
+    resourceError.value = '';
+    try {
+      final result = await _resources.profilePage(userId, kind, _resourcePage);
+      if (generation != _resourceGeneration || selectedTab.value != tab) return;
+      final seen = resourceItems.map((item) => item.itemId).toSet();
+      resourceItems.addAll(_resources.items(result).where((item) => seen.add(item.itemId)));
+      resourceMore.value = result['has_more'] == true;
+      _resourcePage++;
+    } catch (_) {
+      if (generation == _resourceGeneration) resourceError.value = 'Impossibile caricare il tab.';
+    } finally {
+      if (generation == _resourceGeneration) resourceLoading.value = false;
     }
   }
 
