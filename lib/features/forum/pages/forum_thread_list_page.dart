@@ -15,6 +15,7 @@ import 'package:kairete/features/forum/models/forum_thread.dart';
 import 'package:kairete/features/forum/widgets/thread_feed_card.dart';
 import 'package:kairete/features/omnifeed/controllers/omnifeed_controller.dart';
 import 'package:kairete/features/omnifeed/models/omnifeed_item.dart';
+import 'package:kairete/features/omnifeed/widgets/omnifeed_card.dart';
 import 'package:kairete/features/omnifeed/utils/omnifeed_navigation.dart';
 import 'package:kairete/features/tagfeed/utils/tagfeed_navigation.dart';
 
@@ -149,6 +150,11 @@ class ForumThreadListPage extends StatelessWidget {
                 return AppWidgetStrip(widgets: slot.widgets);
               }
               final feedItem = slot as ForumFeedItem;
+              final resource = feedItem.resource;
+              if (resource != null) return OmnifeedCard(
+                key: ValueKey(resource.itemId), item: resource,
+                onAuthorTap: () => OmnifeedNavigation.openAuthor(resource),
+              );
               final blog = feedItem.blogEntry;
               if (blog != null) {
                 return _blogCard(context, controller, blog);
