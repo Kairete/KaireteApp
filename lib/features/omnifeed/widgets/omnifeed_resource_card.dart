@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:kairete/config/app_config.dart';
+import 'package:kairete/features/resources/widgets/resource_reaction_button.dart';
 import 'package:kairete/features/resources/pages/resource_detail_page.dart';
 import 'package:kairete/features/forum/pages/thread_detail_page.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -299,12 +301,19 @@ class OmnifeedResourceCard extends StatelessWidget {
                 if (data.canVote)
                   _link(context, 'Vota', item.viewUrl, webOnly: true),
                 if (_safeUri(data.commentsUrl) != null)
-                  _link(context, 'Commenti', data.commentsUrl, webOnly: true),
+                  _link(context, 'Commenti', data.commentsUrl),
                 _link(context, 'Vedi risorsa', resourceUrl),
               ] else ...[
                 if (data.discussionThreadId > 0)
                   _link(context, 'Commenti (${item.commentCount})',
                       data.commentsUrl),
+                if (!AppConfig.isTenantApp) ResourceReactionButton(
+                  key: ValueKey(item.itemId),
+                  target: {'kind': 'resource', 'resource_id': data.resourceId},
+                  canReact: data.canReact,
+                  count: data.reactionCount,
+                  reactionId: item.visitorReactionId ?? 0,
+                ),
                 _link(context, 'Recensioni (${data.reviewCount})',
                     data.reviewsUrl),
                 if (data.canDownload && _safeUri(data.downloadUrl) != null)
