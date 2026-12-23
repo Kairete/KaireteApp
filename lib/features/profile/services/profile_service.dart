@@ -14,6 +14,7 @@ import 'package:kairete/core/tenant/tenant_feed_merge.dart';
 import 'package:kairete/core/tenant/tenant_service.dart';
 import 'package:kairete/features/omnifeed/utils/omnifeed_media_enrichment.dart';
 import 'package:kairete/features/profile/models/user_profile.dart';
+import 'package:kairete/features/profile/utils/profile_resource_dedup.dart';
 
 class ProfileService {
   XenforoApi get _api => AppApi.instance.xenforo;
@@ -448,11 +449,11 @@ class ProfileService {
         )
         .toList();
 
-    return mergeOmnifeedItemLists([
+    return deduplicateProfileResourceDiscussions(mergeOmnifeedItemLists([
       userFeed,
       profilePosts,
       ...supplemental,
-    ]);
+    ]));
   }
 
   bool _keepInProfileFeed(OmnifeedItem item, int userId) {

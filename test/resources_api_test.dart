@@ -1,8 +1,29 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kairete/features/profile/utils/profile_resource_dedup.dart';
 import 'package:kairete/features/omnifeed/models/omnifeed_item.dart';
 import 'package:kairete/features/resources/services/resources_api.dart';
 
 void main() {
+  test('profile retains resource preview instead of associated discussion', () {
+    final resource = OmnifeedItem.fromFeedJson({
+      'content_type': 'resource', 'content_id': 9, 'resource_id': 9,
+      'discussion_thread_id': 31,
+    });
+    final matched = OmnifeedItem.fromFeedJson({
+      'content_type': 'thread', 'content_id': 31,
+    });
+    final other = OmnifeedItem.fromFeedJson({
+      'content_type': 'thread', 'content_id': 32,
+    });
+    final review = OmnifeedItem.fromFeedJson({
+      'content_type': 'resource_review', 'content_id': 31,
+      'resource_rating_id': 31, 'resource_id': 9,
+      'discussion_thread_id': 32,
+    });
+    expect(deduplicateProfileResourceDiscussions([matched, other, resource, review]),
+        [other, resource, review]);
+    expect(deduplicateProfileResourceDiscussions([matched, review]), [matched, review]);
+  });
   test('resource and review feed IDs stay distinct and preserve typed fields', () {
     final resource = OmnifeedItem.fromFeedJson({
       'content_type': 'resource', 'content_id': 9, 'resource_id': 9,
