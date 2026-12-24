@@ -1,4 +1,6 @@
 import 'package:dio/dio.dart';
+import 'package:kairete/features/resources/services/resource_mobile_service.dart';
+import 'package:kairete/features/omnifeed/models/omnifeed_item.dart';
 import 'package:kairete/config/app_config.dart';
 import 'package:kairete/config/api_paths.dart';
 import 'package:kairete/core/api/app_api.dart';
@@ -137,8 +139,19 @@ class ForumService {
     final threads = await threadsFuture;
     final linked = await linkedFuture;
 
+    Map<int, OmnifeedItem> resourceCards = {};
+    try {
+      resourceCards = await ResourceMobileService().forumResources(
+        threads.map((t) => t.threadId).toList(),
+      );
+    } catch (_) {
+      // The forum remains available if the optional resource mapping fails.
+    }
     final items = <ForumFeedItem>[
-      for (final t in threads) ForumFeedItem.thread(t),
+      for (final t in threads)
+        if (resourceCards.containsKey(t.threadId))
+          ForumFeedItem.resource(resourceCards[t.threadId]!)
+        else ForumFeedItem.thread(t),
     ];
 
     if (linked != null) {

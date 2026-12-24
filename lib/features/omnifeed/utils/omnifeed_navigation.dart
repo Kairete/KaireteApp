@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:kairete/features/resources/pages/resource_detail_page.dart';
 import 'package:kairete/core/routes/app_routes.dart';
 import 'package:kairete/features/blog/pages/blog_detail_page.dart';
 import 'package:kairete/features/blog/pages/blog_list_page.dart';
@@ -51,6 +52,16 @@ class OmnifeedNavigation {
 
   static void openDetail(OmnifeedItem item) {
     final contentId = item.contentId;
+    final resource = item.resourceData;
+    if (resource != null && resource.resourceId > 0) {
+      Get.to(() => ResourceDetailPage(
+        resourceId: resource.resourceId,
+        reviewId: item.resolvedContentType == 'resource_review' ? resource.ratingId : null,
+        discussionThreadId: resource.discussionThreadId,
+        downloadUrl: resource.downloadUrl,
+      ));
+      return;
+    }
     switch (item.contentType) {
       case 'tl_group_post':
       case 'ksg_group_post':
